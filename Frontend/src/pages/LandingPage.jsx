@@ -4,6 +4,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuthRole } from "../context/AuthRoleContext";
 import { FloatingDecorations } from "../components/common/FloatingDecorations";
 import { WorkflowBanner } from "../components/common/WorkflowBanner";
+import { AreaLookupPanel } from "../components/farmer/AreaLookupPanel";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { VILLAGES_GIS_DATA, GOVERNMENT_SCHEMES } from "../lib/platformData";
 import {
@@ -181,6 +182,11 @@ export function LandingPage() {
 
         {/* 1. Closed Loop Workflow Visual Component */}
         <WorkflowBanner />
+
+        {/* 2. Interactive Area Lookup & Irrigation Recommendation Engine */}
+        <div className="my-10">
+          <AreaLookupPanel />
+        </div>
 
         {/* 2. Three Role-Based Dashboards Access Cards */}
         <section className="my-14">

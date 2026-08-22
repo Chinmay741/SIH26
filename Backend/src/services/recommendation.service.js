@@ -1,0 +1,55 @@
+const villageService = require('./villageService');
+const groundwaterService = require('./groundwaterService');
+const weatherService = require('./weatherService');
+const soilService = require('./soilService');
+const { evaluateRecommendation } = require('../engine/recommendationEngine');
+
+async function generateRecommendation(payload) {
+  const { villageId, village, crop, cropName, currentPractice, currentPracticeName } = payload;
+
+  const targetVillageId = villageId || village;
+  const targetCropName = cropName || crop;
+  const targetPracticeName = currentPracticeName || currentPractice;
+
+  if (!targetVillageId) {
+    throw new Error('village (or villageId) is required');
+  }
+
+  // 1. Resolve Village Master Record by LGD Code or ID
+  const villageRecord = await villageService.getVillageById(targetVillageId);
+  if (!villageRecord) {
+    throw new Error(`Village with identifier '${targetVillageId}' not found`);
+  }
+
+  // 2. Resolve Soil Mapping (Semi-static)
+  const soil = await soilService.getSoilInfo(villageRecord);
+
+  // 3. Resolve Groundwater Output (ML Model execution)
+  const groundwater = await groundwaterService.getGroundwaterInfo(
+    villageRecord.latitude,
+    villageRecord.longitude,
+    targetCropName
+  );
+
+  // 4. Fetch Weather / Rainfall (Open-Meteo API)
+  const weather = await weatherService.getWeatherInfo(
+    villageRecord.latitude,
+    villageRecord.longitude
+  );
+
+  // 5. Run Deterministic Rule Engine
+  const recommendationReport = await evaluateRecommendation({
+    village: villageRecord,
+    cropName: targetCropName,
+    currentPracticeName: targetPracticeName,
+    groundwater,
+    weather,
+    soil
+  });
+
+  return recommendationReport;
+}
+
+module.exports = {
+  generateRecommendation
+};

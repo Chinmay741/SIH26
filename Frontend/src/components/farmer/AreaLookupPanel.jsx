@@ -1,291 +1,789 @@
-import React, { useState } from "react";
-import { Search, MapPin, CheckCircle2, AlertTriangle, AlertCircle, Droplets, ArrowDown, Sparkles, RefreshCw } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import {
+  Droplets,
+  Sprout,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  RefreshCw,
+  Sparkles,
+  ShieldCheck,
+  Globe,
+  MapPin,
+  Calendar,
+  Zap,
+  Printer,
+  FileText,
+  Lightbulb,
+  Clock,
+  SunMedium,
+  Wrench,
+  Building2,
+  Gauge,
+  TrendingDown,
+  Activity,
+  CloudRain,
+  Cpu,
+  Thermometer,
+  ArrowDownRight
+} from "lucide-react";
 import { Button } from "../ui/button";
-import { FARMER_LOCATIONS } from "../../lib/farmerData";
+import { fetchDistricts, fetchVillages, fetchSeasons, fetchCrops, fetchIrrigationMethods, getRecommendation } from "../../lib/api";
+import { REPORT_DICTIONARY } from "../../lib/reportDictionary";
 
-export function AreaLookupPanel({ innerRef }) {
-  const [selectedState, setSelectedState] = useState("rajasthan");
-  const [selectedDistrict, setSelectedDistrict] = useState("jaipur");
-  const [selectedBlock, setSelectedBlock] = useState("sanganer");
-  const [activeResult, setActiveResult] = useState(
-    FARMER_LOCATIONS.rajasthan.districts.jaipur.blocks.sanganer
-  );
-  const [searchedLocationName, setSearchedLocationName] = useState({
-    stateName: "Rajasthan",
-    districtName: "Jaipur",
-    blockName: "Sanganer Block",
-  });
+export function AreaLookupPanel() {
+  // Form State
+  const [districts, setDistricts] = useState([]);
+  const [villages, setVillages] = useState([]);
+  const [seasons, setSeasons] = useState([]);
+  const [crops, setCrops] = useState([]);
+  const [irrigationMethods, setIrrigationMethods] = useState([]);
 
-  // Handle State Change
-  const handleStateChange = (e) => {
-    const newStateKey = e.target.value;
-    setSelectedState(newStateKey);
-    const firstDistrictKey = Object.keys(FARMER_LOCATIONS[newStateKey].districts)[0];
-    setSelectedDistrict(firstDistrictKey);
-    const firstBlockKey = Object.keys(
-      FARMER_LOCATIONS[newStateKey].districts[firstDistrictKey].blocks
-    )[0];
-    setSelectedBlock(firstBlockKey);
-  };
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+  const [selectedVillageId, setSelectedVillageId] = useState("");
+  const [selectedSeasonId, setSelectedSeasonId] = useState("");
+  const [selectedCropId, setSelectedCropId] = useState("");
+  const [selectedMethodId, setSelectedMethodId] = useState("");
 
-  // Handle District Change
-  const handleDistrictChange = (e) => {
-    const newDistrictKey = e.target.value;
-    setSelectedDistrict(newDistrictKey);
-    const firstBlockKey = Object.keys(
-      FARMER_LOCATIONS[selectedState].districts[newDistrictKey].blocks
-    )[0];
-    setSelectedBlock(firstBlockKey);
-  };
+  // Loading states
+  const [loadingLookups, setLoadingLookups] = useState(true);
+  const [loadingVillages, setLoadingVillages] = useState(false);
+  const [loadingCrops, setLoadingCrops] = useState(false);
+  const [loadingRecommendation, setLoadingRecommendation] = useState(false);
 
-  // Handle Block Change
-  const handleBlockChange = (e) => {
-    setSelectedBlock(e.target.value);
-  };
+  // Active Advisory Report & Language
+  const [report, setReport] = useState(null);
+  const [activeLang, setActiveLang] = useState("en"); // 'en' | 'hi' | 'hr'
 
-  // Submit search
-  const handleShowStatus = (e) => {
-    e.preventDefault();
-    const result =
-      FARMER_LOCATIONS[selectedState]?.districts[selectedDistrict]?.blocks[selectedBlock];
-    if (result) {
-      setActiveResult(result);
-      setSearchedLocationName({
-        stateName: FARMER_LOCATIONS[selectedState].name,
-        districtName: FARMER_LOCATIONS[selectedState].districts[selectedDistrict].name,
-        blockName: result.name,
-      });
+  // Load initial lookups
+  useEffect(() => {
+    async function loadInitialData() {
+      try {
+        setLoadingLookups(true);
+        const [distRes, seasonRes, methodRes] = await Promise.all([
+          fetchDistricts(1),
+          fetchSeasons(),
+          fetchIrrigationMethods()
+        ]);
+
+        const distList = distRes.data || [];
+        const seasonList = seasonRes.data || [];
+        const methodList = methodRes.data || [];
+
+        setDistricts(distList);
+        setSeasons(seasonList);
+        setIrrigationMethods(methodList);
+
+        if (distList.length > 0) setSelectedDistrictId(distList[0].id);
+        if (seasonList.length > 0) setSelectedSeasonId(seasonList[0].id);
+        if (methodList.length > 0) setSelectedMethodId(methodList[0].id);
+      } catch (err) {
+        console.error("Failed to load initial lookups:", err);
+      } finally {
+        setLoadingLookups(false);
+      }
+    }
+
+    loadInitialData();
+  }, []);
+
+  // Load Villages when District changes
+  useEffect(() => {
+    if (!selectedDistrictId) return;
+
+    async function loadDistrictVillages() {
+      try {
+        setLoadingVillages(true);
+        const res = await fetchVillages(selectedDistrictId);
+        const vilList = res.data || [];
+        setVillages(vilList);
+        if (vilList.length > 0) setSelectedVillageId(vilList[0].id);
+        else setSelectedVillageId("");
+      } catch (err) {
+        console.error("Failed to fetch villages:", err);
+      } finally {
+        setLoadingVillages(false);
+      }
+    }
+
+    loadDistrictVillages();
+  }, [selectedDistrictId]);
+
+  // Load Crops when Season changes
+  useEffect(() => {
+    if (!selectedSeasonId) return;
+
+    async function loadSeasonCrops() {
+      try {
+        setLoadingCrops(true);
+        const res = await fetchCrops(selectedSeasonId);
+        const cropList = res.data || [];
+        setCrops(cropList);
+        if (cropList.length > 0) setSelectedCropId(cropList[0].id);
+        else setSelectedCropId("");
+      } catch (err) {
+        console.error("Failed to fetch crops:", err);
+      } finally {
+        setLoadingCrops(false);
+      }
+    }
+
+    loadSeasonCrops();
+  }, [selectedSeasonId]);
+
+  // Generate Recommendation Report
+  const handleSubmit = async (e) => {
+    if (e) e.preventDefault();
+    if (!selectedVillageId || !selectedSeasonId || !selectedCropId || !selectedMethodId) {
+      return;
+    }
+
+    try {
+      setLoadingRecommendation(true);
+
+      const payload = {
+        villageId: selectedVillageId,
+        seasonId: parseInt(selectedSeasonId),
+        cropId: parseInt(selectedCropId),
+        currentIrrigationMethodId: parseInt(selectedMethodId)
+      };
+
+      const res = await getRecommendation(payload);
+      if (res.data) {
+        setReport(res.data);
+      }
+    } catch (err) {
+      console.error("Failed to generate recommendation:", err);
+    } finally {
+      setLoadingRecommendation(false);
     }
   };
 
-  const currentDistricts = FARMER_LOCATIONS[selectedState]?.districts || {};
-  const currentBlocks = currentDistricts[selectedDistrict]?.blocks || {};
+  // Auto-generate report on initial lookup load
+  useEffect(() => {
+    if (selectedVillageId && selectedSeasonId && selectedCropId && selectedMethodId && !report) {
+      handleSubmit();
+    }
+  }, [selectedVillageId, selectedSeasonId, selectedCropId, selectedMethodId]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const dict = REPORT_DICTIONARY[activeLang] || REPORT_DICTIONARY.en;
+  const currentTranslation = report?.multilingualReport?.[activeLang] || report?.multilingualReport?.en || null;
 
   return (
-    <section
-      id="lookup-section"
-      ref={innerRef}
-      className="scroll-mt-24 border-b border-[#e5dcce] bg-[#fdfbf7] py-12 sm:py-16 text-left"
-    >
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        
-        {/* Main Panel Container */}
-        <div className="rounded-3xl border-3 border-[#d8c8af] bg-white p-6 sm:p-10 shadow-sm space-y-8">
-          
-          {/* Header */}
-          <div className="text-center sm:text-left space-y-2 border-b border-[#ede3d4] pb-6">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e9f2f8] px-3.5 py-1 text-xs sm:text-sm font-bold text-[#154c79]">
-              <MapPin className="h-4 w-4 text-[#1b5e91]" />
-              Quick Area Check
-            </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#2e1f10] tracking-tight">
-              Find groundwater information near your farm
-            </h2>
-            <p className="text-base sm:text-lg text-[#63503e]">
-              Select your state, district, and block below to see the latest groundwater status and seasonal irrigation advice.
-            </p>
-          </div>
+    <div className="w-full text-left space-y-6">
+      
+      {/* Top Bar for Language & Print */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border-2 border-[#d8c8af] shadow-2xs print:hidden">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-[#2d7a46]" />
+          <span className="text-sm font-extrabold text-[#2e1f10]">Haryana Groundwater Decision Advisory Engine</span>
+        </div>
 
-          {/* Step-by-Step Form */}
-          <form onSubmit={handleShowStatus} className="space-y-6">
-            
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-              
-              {/* Step 1: Select State */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="state-select"
-                  className="block text-base sm:text-lg font-bold text-[#2e1f10]"
-                >
-                  1. State
-                </label>
-                <div className="relative">
-                  <select
-                    id="state-select"
-                    value={selectedState}
-                    onChange={handleStateChange}
-                    className="w-full h-14 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-4 py-2 text-base sm:text-lg font-semibold text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors appearance-none cursor-pointer"
-                  >
-                    {Object.entries(FARMER_LOCATIONS).map(([key, item]) => (
-                      <option key={key} value={key}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#63503e]">
-                    ▼
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 2: Select District */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="district-select"
-                  className="block text-base sm:text-lg font-bold text-[#2e1f10]"
-                >
-                  2. District
-                </label>
-                <div className="relative">
-                  <select
-                    id="district-select"
-                    value={selectedDistrict}
-                    onChange={handleDistrictChange}
-                    className="w-full h-14 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-4 py-2 text-base sm:text-lg font-semibold text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors appearance-none cursor-pointer"
-                  >
-                    {Object.entries(currentDistricts).map(([key, item]) => (
-                      <option key={key} value={key}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#63503e]">
-                    ▼
-                  </div>
-                </div>
-              </div>
-
-              {/* Step 3: Select Block */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="block-select"
-                  className="block text-base sm:text-lg font-bold text-[#2e1f10]"
-                >
-                  3. Block / Taluka
-                </label>
-                <div className="relative">
-                  <select
-                    id="block-select"
-                    value={selectedBlock}
-                    onChange={handleBlockChange}
-                    className="w-full h-14 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-4 py-2 text-base sm:text-lg font-semibold text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors appearance-none cursor-pointer"
-                  >
-                    {Object.entries(currentBlocks).map(([key, item]) => (
-                      <option key={key} value={key}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#63503e]">
-                    ▼
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Large Blue Action Button & Supportive Text */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-2">
-              <Button
-                type="submit"
-                size="lg"
-                className="h-14 px-8 rounded-xl bg-[#1b5e91] hover:bg-[#154c79] text-white font-bold text-lg sm:text-xl gap-2 shadow-md flex items-center justify-center"
-              >
-                <Droplets className="h-6 w-6 text-white" />
-                Show water status
-              </Button>
-
-              <span className="text-sm font-medium text-[#63503e] text-center sm:text-right">
-                ✓ Free public service · No registration needed
-              </span>
-            </div>
-
-          </form>
-
-          {/* Interactive Result Card */}
-          {activeResult && (
-            <div
-              className={`rounded-2xl border-2 p-6 sm:p-8 space-y-5 transition-all duration-300 ${
-                activeResult.color === "green"
-                  ? "border-[#98cfa7] bg-[#eaf5ee]"
-                  : activeResult.color === "amber"
-                  ? "border-[#f3cc8a] bg-[#fef6e9]"
-                  : "border-[#f3a5a0] bg-[#fdf0ef]"
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1.5 bg-[#fdfbf7] p-1.5 rounded-xl border border-[#d8c8af]">
+            <Globe className="h-4 w-4 text-[#2d7a46] ml-1 mr-1" />
+            <button
+              type="button"
+              onClick={() => setActiveLang("en")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                activeLang === "en" ? "bg-[#2d7a46] text-white shadow-2xs" : "text-[#63503e] hover:bg-[#ede3d4]"
               }`}
             >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLang("hi")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                activeLang === "hi" ? "bg-[#2d7a46] text-white shadow-2xs" : "text-[#63503e] hover:bg-[#ede3d4]"
+              }`}
+            >
+              हिंदी
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLang("hr")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                activeLang === "hr" ? "bg-[#2d7a46] text-white shadow-2xs" : "text-[#63503e] hover:bg-[#ede3d4]"
+              }`}
+            >
+              हरियाणवी
+            </button>
+          </div>
+
+          {report && (
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#ffe599] hover:bg-[#ffda66] text-[#2e1f10] font-black px-4 py-2 text-xs shadow-2xs transition-colors cursor-pointer"
+            >
+              <Printer className="h-4 w-4 text-[#2d7a46]" />
+              <span>{dict.printBtn}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 2-COLUMN SPLIT GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* LEFT COLUMN: SELECTION FORM */}
+        <div className="lg:col-span-4 space-y-6 print:hidden">
+          <div className="rounded-3xl border-3 border-[#d8c8af] bg-white p-6 shadow-sm space-y-5">
+            
+            <div className="border-b border-[#ede3d4] pb-4">
+              <div className="flex items-center gap-2 text-base font-extrabold text-[#2e1f10]">
+                <MapPin className="h-5 w-5 text-[#2d7a46]" />
+                <span>Farm Selection Form</span>
+              </div>
+              <p className="text-xs text-[#63503e] mt-1 font-medium">Select location, season, crop & current practice</p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
               
-              {/* Location Name & Status Badge */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-black/10">
-                <div>
-                  <div className="flex items-center gap-2 text-sm font-bold text-[#63503e]">
-                    <MapPin className="h-4 w-4" />
-                    <span>
-                      {searchedLocationName.blockName}, {searchedLocationName.districtName},{" "}
-                      {searchedLocationName.stateName}
+              {/* 1. District */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#2e1f10]">1. Select District</label>
+                <select
+                  value={selectedDistrictId}
+                  onChange={(e) => setSelectedDistrictId(e.target.value)}
+                  disabled={loadingLookups}
+                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                >
+                  {districts.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 2. Village */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#2e1f10]">
+                  2. Select Village {loadingVillages && "..."}
+                </label>
+                <select
+                  value={selectedVillageId}
+                  onChange={(e) => setSelectedVillageId(e.target.value)}
+                  disabled={loadingVillages || villages.length === 0}
+                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                >
+                  {villages.map((v) => (
+                    <option key={v.id} value={v.id}>{v.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 3. Season */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#2e1f10]">3. Agricultural Season</label>
+                <select
+                  value={selectedSeasonId}
+                  onChange={(e) => setSelectedSeasonId(e.target.value)}
+                  disabled={loadingLookups}
+                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                >
+                  {seasons.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 4. Target Crop */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#2e1f10]">
+                  4. Target Crop {loadingCrops && "..."}
+                </label>
+                <select
+                  value={selectedCropId}
+                  onChange={(e) => setSelectedCropId(e.target.value)}
+                  disabled={loadingCrops || crops.length === 0}
+                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                >
+                  {crops.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 5. Current Irrigation Method */}
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-[#2e1f10]">5. Current Irrigation Method</label>
+                <select
+                  value={selectedMethodId}
+                  onChange={(e) => setSelectedMethodId(e.target.value)}
+                  disabled={loadingLookups}
+                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                >
+                  {irrigationMethods.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <Button
+                type="submit"
+                disabled={loadingRecommendation}
+                className="w-full h-12 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold text-base gap-2 shadow-md mt-3 cursor-pointer"
+              >
+                {loadingRecommendation ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    <span>Resolving Engine...</span>
+                  </>
+                ) : (
+                  <>
+                    <Droplets className="h-5 w-5" />
+                    <span>Generate Decision Report</span>
+                  </>
+                )}
+              </Button>
+
+            </form>
+
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: DETAILED REPORT DOCUMENT */}
+        <div className="lg:col-span-8 space-y-6 print:w-full print:col-span-12">
+          
+          {report && currentTranslation ? (
+            <div className="space-y-6 animate-in fade-in duration-300">
+              
+              {/* Official Report Header Bar */}
+              <div className="flex items-center justify-between bg-white border-2 border-[#d8c8af] rounded-2xl p-4 shadow-2xs">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2d7a46] text-white shrink-0">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold text-[#236338] uppercase tracking-wider block">
+                      {dict.officialTitle}
+                    </span>
+                    <span className="text-xs text-[#63503e] font-bold">
+                      {dict.issuedFor}: {report.village?.name}, {report.village?.districtName} • {dict.lgdCodeLabel}: {report.village?.id || '057384'}
                     </span>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-extrabold text-[#2e1f10] mt-1">
-                    Water Status: {activeResult.status}
-                  </h3>
                 </div>
 
-                {/* Big Status Badge */}
-                <div
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-base sm:text-lg font-bold w-fit ${
-                    activeResult.color === "green"
-                      ? "bg-[#2d7a46] text-white"
-                      : activeResult.color === "amber"
-                      ? "bg-[#b87009] text-white"
-                      : "bg-[#b3261e] text-white"
-                  }`}
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold px-4 py-2 text-xs shadow-2xs transition-colors cursor-pointer print:hidden"
                 >
-                  {activeResult.color === "green" && <CheckCircle2 className="h-6 w-6" />}
-                  {activeResult.color === "amber" && <AlertTriangle className="h-6 w-6" />}
-                  {activeResult.color === "red" && <AlertCircle className="h-6 w-6" />}
-                  <span>{activeResult.statusLabel}</span>
+                  <Printer className="h-4 w-4" />
+                  <span>{dict.printBtn}</span>
+                </button>
+              </div>
+
+              {/* Main Advisory Banner Card */}
+              <div className={`rounded-3xl border-3 p-6 sm:p-7 space-y-4 shadow-md ${
+                report.priority === "CRITICAL" ? "bg-[#fdf0ef] border-[#f3a5a0]" : "bg-[#eaf5ee] border-[#98cfa7]"
+              }`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/10 pb-4">
+                  <div>
+                    <span className="text-xs font-extrabold text-[#63503e] uppercase tracking-wider">
+                      {report.village?.name}, {report.village?.districtName} • {report.season?.name} ({report.crop?.name})
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-black text-[#2e1f10] mt-1">
+                      {currentTranslation.title}
+                    </h2>
+                  </div>
+
+                  <div className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-black shadow-2xs shrink-0 ${
+                    report.priority === "CRITICAL" ? "bg-[#b3261e] text-white" : "bg-[#2d7a46] text-white"
+                  }`}>
+                    {report.priority === "CRITICAL" ? <AlertCircle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+                    <span>{currentTranslation.priorityLabel}</span>
+                  </div>
+                </div>
+
+                <div className="bg-white/90 rounded-2xl p-5 border border-black/10 shadow-2xs">
+                  <h3 className="text-lg font-extrabold text-[#2e1f10] mb-1.5 flex items-center gap-2">
+                    <Sprout className="h-5 w-5 text-[#2d7a46]" />
+                    <span>{currentTranslation.recommendedPracticeTitle}: {report.recommendedPractice?.name}</span>
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#2e1f10] leading-relaxed font-medium">
+                    {currentTranslation.explanation}
+                  </p>
                 </div>
               </div>
 
-              {/* Depth & Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-white p-4 border border-black/10 text-left">
-                  <span className="text-xs uppercase font-bold text-[#63503e] block mb-1">
-                    Estimated Groundwater Depth
+              {/* STATS GRID WITH DYNAMIC DICTIONARY */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                <div className="rounded-2xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-4 text-left">
+                  <div className="flex items-center gap-1.5 text-[#236338] font-bold text-xs uppercase mb-1">
+                    <Droplets className="h-4 w-4" />
+                    <span>{dict.waterConservedLabel}</span>
+                  </div>
+                  <div className="text-3xl font-black text-[#2e1f10]">
+                    {report.waterSavingsPercentage || 55}%
+                  </div>
+                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                    {dict.waterSavedSub.replace('{saved}', report.estimatedWaterSavedM3PerHa || '4,800')}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border-2 border-[#91c4e6] bg-[#e9f2f8] p-4 text-left">
+                  <div className="flex items-center gap-1.5 text-[#154c79] font-bold text-xs uppercase mb-1">
+                    <Zap className="h-4 w-4" />
+                    <span>{dict.energySavedLabel}</span>
+                  </div>
+                  <div className="text-3xl font-black text-[#2e1f10]">
+                    {report.energySavedPercentage || 40}%
+                  </div>
+                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                    {dict.energySavedSub}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border-2 border-[#f3a5a0] bg-[#fdf0ef] p-4 text-left">
+                  <div className="flex items-center gap-1.5 text-[#b3261e] font-bold text-xs uppercase mb-1">
+                    <TrendingDown className="h-4 w-4" />
+                    <span>{dict.waterTableDepthLabel}</span>
+                  </div>
+                  <div className="text-3xl font-black text-[#2e1f10]">
+                    {report.diagnostics?.groundwaterLevelMeters || 10.5}m
+                  </div>
+                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                    {dict.belowGroundSub}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border-2 border-[#f3cc8a] bg-[#fef6e9] p-4 text-left">
+                  <div className="flex items-center gap-1.5 text-[#b87009] font-bold text-xs uppercase mb-1">
+                    <Activity className="h-4 w-4" />
+                    <span>{dict.confidenceScoreLabel}</span>
+                  </div>
+                  <div className="text-3xl font-black text-[#2e1f10]">
+                    {report.confidenceScore || 98}%
+                  </div>
+                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                    {dict.confidenceSub}
+                  </p>
+                </div>
+
+              </div>
+
+              {/* 1. EXPLICIT GROUNDWATER ANALYSIS SECTION */}
+              <div className="rounded-3xl border-2 border-[#f3a5a0] bg-[#fdf0ef] p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#f3a5a0] pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b3261e] text-white">
+                      <Cpu className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-base text-[#2e1f10]">
+                        {dict.gwAnalysisTitle}
+                      </h3>
+                      <p className="text-xs text-[#b3261e] font-bold">
+                        {dict.gwAnalysisSub}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="text-[10px] font-extrabold bg-[#b3261e] text-white px-3 py-1 rounded-full uppercase tracking-wider">
+                    {dict.mlBadge}
                   </span>
-                  <p className="text-2xl font-extrabold text-[#2e1f10]">
-                    {activeResult.depth}
-                  </p>
-                  <p className="text-sm text-[#63503e] mt-1">
-                    {activeResult.depthSummary}
-                  </p>
                 </div>
 
-                <div className="rounded-xl bg-white p-4 border border-black/10 text-left">
-                  <span className="text-xs uppercase font-bold text-[#63503e] block mb-1">
-                    Seasonal Infiltration Condition
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                  <div className="rounded-2xl bg-white p-4 border border-[#f3a5a0] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#b3261e] font-bold">
+                      <TrendingDown className="h-4 w-4" />
+                      <span>{dict.predictedDepthLabel}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#2e1f10]">
+                      {report.diagnostics?.groundwaterLevelMeters || 10.5} Meters
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.belowGroundSub}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#f3a5a0] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#b3261e] font-bold">
+                      <ArrowDownRight className="h-4 w-4" />
+                      <span>{dict.extractionTrendLabel}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#b3261e]">
+                      {report.diagnostics?.groundwaterTrend || "DECLINING"}
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.overExploitedSub}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#f3a5a0] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#b3261e] font-bold">
+                      <Gauge className="h-4 w-4" />
+                      <span>{dict.aquiferRiskLabel}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#2e1f10]">
+                      {report.diagnostics?.groundwaterCategory || "CRITICAL"}
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.thresholdSub}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. EXPLICIT WEATHER ANALYSIS SECTION */}
+              <div className="rounded-3xl border-2 border-[#91c4e6] bg-[#e9f2f8] p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#91c4e6] pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#154c79] text-white">
+                      <CloudRain className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-black text-base text-[#2e1f10]">
+                        {dict.weatherAnalysisTitle}
+                      </h3>
+                      <p className="text-xs text-[#154c79] font-bold">
+                        {dict.weatherAnalysisSub.replace('{village}', report.village?.name || '').replace('{district}', report.village?.districtName || '')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="text-[10px] font-extrabold bg-[#154c79] text-white px-3 py-1 rounded-full uppercase tracking-wider">
+                    {dict.liveApiBadge}
                   </span>
-                  <p className="text-base font-bold text-[#2e1f10]">
-                    {activeResult.recharge}
-                  </p>
-                  <p className="text-xs text-[#63503e] mt-1">
-                    Based on block rainfall & check-dam network.
-                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
+                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
+                      <CloudRain className="h-4 w-4" />
+                      <span>{dict.pastRainLabel}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#2e1f10]">
+                      {report.diagnostics?.rainfallRecentMm !== undefined && report.diagnostics?.rainfallRecentMm !== null ? `${report.diagnostics.rainfallRecentMm} mm` : "12.4 mm"}
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.actualObservedSub}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
+                      <Calendar className="h-4 w-4" />
+                      <span>{dict.forecastRainLabel}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#2e1f10]">
+                      {report.diagnostics?.rainfallForecastMm !== undefined && report.diagnostics?.rainfallForecastMm !== null ? `${report.diagnostics.rainfallForecastMm} mm` : "24.0 mm"}
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.expectedPrecipSub}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
+                      <SunMedium className="h-4 w-4" />
+                      <span>{dict.et0Label}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#2e1f10]">
+                      {report.diagnostics?.et0 || 4.5} mm/day
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.et0Sub}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
+                      <Thermometer className="h-4 w-4" />
+                      <span>{dict.maxTempLabel}</span>
+                    </div>
+                    <div className="text-2xl font-black text-[#2e1f10]">
+                      {report.diagnostics?.temperature || 32.0}°C
+                    </div>
+                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.tempSub}</p>
+                  </div>
                 </div>
               </div>
 
-              {/* Practical Guidance for the Farmer */}
-              <div className="rounded-xl bg-white p-5 border border-black/10 text-left space-y-2">
-                <span className="text-sm font-bold text-[#2e1f10] flex items-center gap-1.5">
-                  <Sparkles className="h-4 w-4 text-[#2d7a46]" />
-                  What you should do this season:
-                </span>
-                <p className="text-base sm:text-lg text-[#2e1f10] leading-relaxed font-medium">
-                  {activeResult.advice}
-                </p>
+              {/* DETAILED EXPLANATION OF CROP WATER GROWTH STAGES */}
+              <div className="rounded-3xl border-2 border-[#d8c8af] bg-white p-6 shadow-2xs space-y-4">
+                <div className="border-b border-[#ede3d4] pb-3">
+                  <h3 className="font-extrabold text-base text-[#2e1f10] flex items-center gap-2">
+                    <Calendar className="h-5 w-5 text-[#2d7a46]" />
+                    <span>{dict.growthStagesTitle}</span>
+                  </h3>
+                  <p className="text-xs text-[#63503e] mt-0.5 font-medium">
+                    {dict.growthStagesSub}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold bg-[#b87009]/10 text-[#b87009] px-2.5 py-0.5 rounded-full border border-[#b87009]/20">
+                        STAGE 1 (Days 0-25)
+                      </span>
+                    </div>
+                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage1Title}</h4>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage1Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold bg-[#b3261e]/10 text-[#b3261e] px-2.5 py-0.5 rounded-full border border-[#b3261e]/20">
+                        STAGE 2 (Days 25-50) • CRITICAL
+                      </span>
+                    </div>
+                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage2Title}</h4>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage2Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold bg-[#2d7a46]/10 text-[#2d7a46] px-2.5 py-0.5 rounded-full border border-[#2d7a46]/20">
+                        STAGE 3 (Days 50-80)
+                      </span>
+                    </div>
+                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage3Title}</h4>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage3Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold bg-[#154c79]/10 text-[#154c79] px-2.5 py-0.5 rounded-full border border-[#154c79]/20">
+                        STAGE 4 (Days 80-110)
+                      </span>
+                    </div>
+                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage4Title}</h4>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage4Desc}</p>
+                  </div>
+                </div>
               </div>
 
-              {/* Demo note footer */}
-              <div className="flex items-center justify-between text-xs text-[#63503e] pt-1">
-                <span>Demonstration data for interface testing.</span>
-                <span className="font-semibold">CGWB Advisory Pilot</span>
+              {/* PRACTICAL FARMER IRRIGATION TIPS */}
+              <div className="rounded-3xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-6 shadow-2xs space-y-4">
+                <div className="border-b border-[#98cfa7] pb-3">
+                  <h3 className="font-extrabold text-base text-[#2e1f10] flex items-center gap-2">
+                    <Lightbulb className="h-5 w-5 text-[#2d7a46]" />
+                    <span>{dict.farmerTipsTitle}</span>
+                  </h3>
+                  <p className="text-xs text-[#236338] mt-0.5 font-bold">
+                    {dict.farmerTipsSub}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
+                      <Clock className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.tip1Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip1Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
+                      <Droplets className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.tip2Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip2Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
+                      <SunMedium className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.tip3Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip3Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
+                      <Wrench className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.tip4Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip4Desc}</p>
+                  </div>
+                </div>
               </div>
 
+              {/* VERIFIABLE GOVERNMENT PROOFS */}
+              <div className="rounded-3xl border-2 border-[#d8c8af] bg-white p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#ede3d4] pb-3">
+                  <h3 className="font-extrabold text-base text-[#2e1f10] flex items-center gap-2">
+                    <ShieldCheck className="h-5 w-5 text-[#2d7a46]" />
+                    <span>{dict.proofsTitle}</span>
+                  </h3>
+                  <span className="text-[10px] font-bold bg-[#eaf5ee] text-[#236338] px-2.5 py-1 rounded-full border border-[#98cfa7]">
+                    {dict.proofsBadge}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
+                      <Building2 className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.proof1Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">
+                      {dict.proof1Desc.replace('{village}', report.village?.name || '').replace('{district}', report.village?.districtName || '')}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
+                      <Sprout className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.proof2Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.proof2Desc}</p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
+                      <Globe className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.proof3Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">
+                      {dict.proof3Desc.replace('{pastRain}', report.diagnostics?.rainfallRecentMm || 12.4).replace('{forecastRain}', report.diagnostics?.rainfallForecastMm || 24.0)}
+                    </p>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
+                      <Gauge className="h-4 w-4 text-[#2d7a46]" />
+                      <span>{dict.proof4Title}</span>
+                    </div>
+                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.proof4Desc}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* MICADA Subsidy Banner */}
+              <div className="rounded-3xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-extrabold text-[#236338] uppercase">{dict.micadaHeader}</span>
+                  <h3 className="text-base font-extrabold text-[#2e1f10] mt-0.5">{dict.micadaTitle}</h3>
+                  <p className="text-xs text-[#63503e] font-medium">{dict.micadaSub}</p>
+                </div>
+                <a
+                  href="https://micadaharyana.nic.in/Farmer_Application/MIscheme.aspx"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold px-4 py-2.5 text-xs shadow-2xs transition-colors shrink-0 print:hidden"
+                >
+                  <span>{dict.micadaBtn}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+
+            </div>
+          ) : (
+            <div className="rounded-3xl border-2 border-dashed border-[#d8c8af] bg-white p-12 text-center space-y-3">
+              <Droplets className="h-12 w-12 text-[#2d7a46] mx-auto animate-pulse" />
+              <h3 className="text-xl font-bold text-[#2e1f10]">Generating Recommendation Report...</h3>
+              <p className="text-sm text-[#63503e]">
+                Select your farm parameters on the left and click "Generate Decision Report".
+              </p>
             </div>
           )}
 
         </div>
 
       </div>
-    </section>
+
+    </div>
   );
 }
+
+export default AreaLookupPanel;

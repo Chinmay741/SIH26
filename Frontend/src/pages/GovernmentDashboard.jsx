@@ -3,6 +3,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuthRole } from "../context/AuthRoleContext";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { WorkflowBanner } from "../components/common/WorkflowBanner";
+import { AreaLookupPanel } from "../components/farmer/AreaLookupPanel";
 import {
   VILLAGES_GIS_DATA,
   GOVERNMENT_SCHEMES,
@@ -223,6 +224,11 @@ export function GovernmentDashboard() {
           </button>
         </div>
       )}
+
+      {/* Live Interactive Recommendation Engine Component */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
+        <AreaLookupPanel titleOverride="🏛️ State Government Irrigation Decision Engine" />
+      </div>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         

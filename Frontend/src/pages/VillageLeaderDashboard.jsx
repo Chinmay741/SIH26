@@ -3,6 +3,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuthRole } from "../context/AuthRoleContext";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { WorkflowBanner } from "../components/common/WorkflowBanner";
+import { AreaLookupPanel } from "../components/farmer/AreaLookupPanel";
 import {
   INITIAL_FARMERS_DATA,
   ADVISORY_RULES,
@@ -185,6 +186,11 @@ export function VillageLeaderDashboard() {
           </button>
         </div>
       )}
+
+      {/* Live Interactive Recommendation Engine Component */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-6">
+        <AreaLookupPanel titleOverride="🌾 Village Chief Groundwater & Irrigation Decision Engine" />
+      </div>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         

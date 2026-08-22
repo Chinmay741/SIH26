@@ -4,10 +4,25 @@ node_modules/
 
 # IDE & AI Assistant metadata folders
 .agents/
-.windsurf/
+.augment/
+.claude/
+.codebuddy/
+.codewhale/
+.continue/
+.cursor/
+.factory/
 .gemini/
+.kilocode/
+.kiro/
+.opencode/
+.qoder/
+.roo/
+.trae/
+.warp/
+.windsurf/
 .vscode/
 .idea/
+.postman/
 
 # Environment variables & secrets
 .env
