@@ -55,7 +55,7 @@ export function AuthModal() {
         <button
           type="button"
           onClick={closeLoginModal}
-          className="absolute top-4 right-4 p-1 text-[#6e6255] hover:text-[#1c1917] transition-colors"
+          className="absolute top-4 right-4 p-1 text-[#6e6255] hover:text-[#1c1917] transition-colors cursor-pointer"
           aria-label="Close"
         >
           <X className="h-4 w-4" />
@@ -83,7 +83,7 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => handleRoleTabChange("village_leader")}
-              className={`flex flex-col items-center justify-center py-2 px-1 text-xs font-semibold transition-colors ${
+              className={`flex flex-col items-center justify-center py-2 px-1 text-xs font-semibold transition-colors cursor-pointer ${
                 targetAuthRole === "village_leader"
                   ? "bg-[#236338] text-white font-bold"
                   : "text-[#1c1917] hover:bg-white"
@@ -96,7 +96,7 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => handleRoleTabChange("auditor")}
-              className={`flex flex-col items-center justify-center py-2 px-1 text-xs font-semibold transition-colors ${
+              className={`flex flex-col items-center justify-center py-2 px-1 text-xs font-semibold transition-colors cursor-pointer ${
                 targetAuthRole === "auditor"
                   ? "bg-[#236338] text-white font-bold"
                   : "text-[#1c1917] hover:bg-white"
@@ -109,7 +109,7 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => handleRoleTabChange("government")}
-              className={`flex flex-col items-center justify-center py-2 px-1 text-xs font-semibold transition-colors ${
+              className={`flex flex-col items-center justify-center py-2 px-1 text-xs font-semibold transition-colors cursor-pointer ${
                 targetAuthRole === "government"
                   ? "bg-[#236338] text-white font-bold"
                   : "text-[#1c1917] hover:bg-white"
@@ -170,15 +170,15 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => alert("Demo Password: sih2026water")}
-              className="action-link-sm"
+              className="text-[#236338] hover:underline cursor-pointer font-medium"
             >
-              <span>Forgot ID / PIN?</span>
+              <span>{t("authForgotPin")}</span>
             </button>
           </div>
 
           <button
             type="submit"
-            className="w-full h-8 flex items-center justify-center gap-1.5 bg-[#236338] hover:bg-[#1a4a2b] text-white font-semibold text-xs rounded-sm transition-colors mt-2"
+            className="w-full h-8 flex items-center justify-center gap-1.5 bg-[#236338] hover:bg-[#1a4a2b] text-white font-semibold text-xs rounded-sm transition-colors mt-2 cursor-pointer shadow-2xs"
           >
             <span>{t("authBtnLogin")}</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -192,35 +192,35 @@ export function AuthModal() {
               <Sparkles className="h-3 w-3 text-[#b87009]" />
               {t("demoAccess")} (1-Click)
             </span>
-            <span className="text-[10px] text-[#236338] font-semibold">No password needed</span>
+            <span className="text-[10px] text-[#236338] font-semibold">{t("quickDemoNoPassword")}</span>
           </div>
 
           <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={() => handleQuickDemo("village_leader")}
-              className="p-2 border border-[#98cfa7] bg-[#eaf5ee] hover:bg-[#236338] hover:text-white text-left transition-colors group"
+              className="p-2 border border-[#98cfa7] bg-[#eaf5ee] hover:bg-[#236338] hover:text-white text-left transition-colors group cursor-pointer"
             >
-              <div className="text-[11px] font-bold text-[#236338] group-hover:text-white">🌾 Village</div>
-              <div className="text-[9px] text-[#6e6255] group-hover:text-white/90 truncate">Sarpanch Sukhdev</div>
+              <div className="text-[11px] font-bold text-[#236338] group-hover:text-white">🌾 {t("authRoleVillage").split("/")[0]}</div>
+              <div className="text-[9px] text-[#6e6255] group-hover:text-white/90 truncate">{t("demoSarpanch")}</div>
             </button>
 
             <button
               type="button"
               onClick={() => handleQuickDemo("auditor")}
-              className="p-2 border border-[#91c4e6] bg-[#e9f2f8] hover:bg-[#1b5e91] hover:text-white text-left transition-colors group"
+              className="p-2 border border-[#91c4e6] bg-[#e9f2f8] hover:bg-[#1b5e91] hover:text-white text-left transition-colors group cursor-pointer"
             >
-              <div className="text-[11px] font-bold text-[#1b5e91] group-hover:text-white">📋 Auditor</div>
-              <div className="text-[9px] text-[#6e6255] group-hover:text-white/90 truncate">Er. Rajesh Verma</div>
+              <div className="text-[11px] font-bold text-[#1b5e91] group-hover:text-white">📋 {t("authRoleAuditor").split("(")[0]}</div>
+              <div className="text-[9px] text-[#6e6255] group-hover:text-white/90 truncate">{t("demoAuditor")}</div>
             </button>
 
             <button
               type="button"
               onClick={() => handleQuickDemo("government")}
-              className="p-2 border border-[#f3cc8a] bg-[#fef6e9] hover:bg-[#b87009] hover:text-white text-left transition-colors group"
+              className="p-2 border border-[#f3cc8a] bg-[#fef6e9] hover:bg-[#b87009] hover:text-white text-left transition-colors group cursor-pointer"
             >
-              <div className="text-[11px] font-bold text-[#b87009] group-hover:text-white">🏛️ Govt</div>
-              <div className="text-[9px] text-[#6e6255] group-hover:text-white/90 truncate">State MIS</div>
+              <div className="text-[11px] font-bold text-[#b87009] group-hover:text-white">🏛️ {t("authRoleGov")}</div>
+              <div className="text-[9px] text-[#6e6255] group-hover:text-white/90 truncate">{t("demoGov")}</div>
             </button>
           </div>
         </div>

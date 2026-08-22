@@ -16,18 +16,18 @@ export function GlobalFooter() {
           <div className="md:col-span-2 space-y-3">
             <JalSaarthiLogo variant="light" size="md" />
             <p className="text-xs text-[#574d42] max-w-md leading-relaxed">
-              {t("brandSubtitle")}. Built for Smart India Hackathon to ensure sustainable groundwater stewardship, seasonal farmer verification, and data-driven government intervention.
+              {t("footerMission")}
             </p>
             <div className="flex items-center gap-2 text-[11px] font-semibold text-[#236338] bg-[#eaf5ee] border border-[#98cfa7] p-1.5 rounded-sm w-fit">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Aligned with Central Ground Water Board (CGWB) & Atal Bhujal Yojana</span>
+              <span>{t("footerAlignment")}</span>
             </div>
           </div>
 
           {/* Col 2: Navigation */}
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-3">
-              Role Portals
+              {t("footerPortalsTitle")}
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
@@ -56,14 +56,14 @@ export function GlobalFooter() {
           {/* Col 3: Core Schemes */}
           <div>
             <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-3">
-              Government Schemes
+              {t("footerSchemesTitle")}
             </h4>
             <ul className="space-y-1.5 text-xs text-[#574d42]">
-              <li className="font-semibold text-[#1c1917]">PMKSY — Per Drop More Crop</li>
-              <li>Haryana MICADA Micro-Irrigation</li>
-              <li>Atal Bhujal Yojana (ABY)</li>
-              <li>SMAM — Laser Leveling Subsidy</li>
-              <li>PM-KUSUM Solar Ag Pumps</li>
+              <li className="font-semibold text-[#1c1917]">{t("scheme1Name")}</li>
+              <li>{t("scheme2Name")}</li>
+              <li>{t("scheme3Name")}</li>
+              <li>{t("scheme4Name")}</li>
+              <li>{t("scheme5Name")}</li>
             </ul>
           </div>
 
@@ -71,10 +71,10 @@ export function GlobalFooter() {
 
         {/* Bottom Bar */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#6e6255]">
-          <p>© 2026 JalSaarthi. Ministry of Jal Shakti & Smart India Hackathon MIS.</p>
+          <p>{t("footerCopyright")}</p>
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1">
-              Made with <Heart className="h-3 w-3 text-[#b3261e] fill-[#b3261e]" /> for Indian Agriculture
+              {t("footerMadeWith")} <Heart className="h-3 w-3 text-[#b3261e] fill-[#b3261e]" />
             </span>
           </div>
         </div>

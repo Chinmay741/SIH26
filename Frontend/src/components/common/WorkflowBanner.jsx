@@ -22,56 +22,56 @@ export function WorkflowBanner({ compact = false }) {
       title: t("stepPredict"),
       desc: t("stepPredictDesc"),
       icon: LineChart,
-      badge: "Aquifer Risk",
+      badge: t("badgeAquiferRisk"),
     },
     {
       id: "recommend",
       title: t("stepRecommend"),
       desc: t("stepRecommendDesc"),
       icon: Sprout,
-      badge: "Crop Advisory",
+      badge: t("badgeCropAdvisory"),
     },
     {
       id: "target",
       title: t("stepTarget"),
       desc: t("stepTargetDesc"),
       icon: Target,
-      badge: "Scheme Match",
+      badge: t("badgeSchemeMatch"),
     },
     {
       id: "intervene",
       title: t("stepIntervene"),
       desc: t("stepInterveneDesc"),
       icon: Gift,
-      badge: "Subsidy & Kits",
+      badge: t("badgeSubsidyKits"),
     },
     {
       id: "verify",
       title: t("stepVerify"),
       desc: t("stepVerifyDesc"),
       icon: CheckCircle2,
-      badge: "Auditor On-Site",
+      badge: t("badgeAuditorOnSite"),
     },
     {
       id: "score",
       title: t("stepScore"),
       desc: t("stepScoreDesc"),
       icon: Award,
-      badge: "Score (0-100)",
+      badge: t("badgeScoreIndex"),
     },
     {
       id: "prioritize",
       title: t("stepPrioritize"),
       desc: t("stepPrioritizeDesc"),
       icon: ArrowUpRight,
-      badge: "Gov Ranking",
+      badge: t("badgeGovRanking"),
     },
     {
       id: "repeat",
       title: t("stepRepeat"),
       desc: t("stepRepeatDesc"),
       icon: RefreshCw,
-      badge: "Next Season",
+      badge: t("badgeNextSeason"),
     },
   ];
 
@@ -86,7 +86,7 @@ export function WorkflowBanner({ compact = false }) {
             </h4>
           </div>
           <span className="text-[11px] font-semibold text-[#6e6255]">
-            8-Stage Feedback Loop
+            {t("workflowFeedbackLoop")}
           </span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
@@ -131,12 +131,12 @@ export function WorkflowBanner({ compact = false }) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-bold text-[#236338] uppercase tracking-wider text-[11px]">
-              Closed-Loop Core Workflow
+              {t("workflowCycleHeader")}
             </span>
             <span className="text-[#6e6255]">/</span>
-            <span className="text-[#6e6255] text-[11px]">Haryana Water Resources Authority Protocol</span>
+            <span className="text-[#6e6255] text-[11px]">{t("workflowProtocol")}</span>
           </div>
-          <span className="text-[11px] text-[#6e6255]">Continuous 8-Stage Cycle</span>
+          <span className="text-[11px] text-[#6e6255]">{t("workflowCycleDesc")}</span>
         </div>
         <h3 className="text-base font-bold text-[#1c1917] mt-1">
           {t("workflowTitle")}
@@ -211,16 +211,16 @@ export function WorkflowBanner({ compact = false }) {
           <button
             type="button"
             onClick={() => setActiveStep((prev) => (prev > 0 ? prev - 1 : 7))}
-            className="px-2.5 py-1 text-xs border border-[#d5cebf] bg-white text-[#1c1917] hover:bg-[#faf8f5] transition-colors"
+            className="px-2.5 py-1 text-xs border border-[#d5cebf] bg-white text-[#1c1917] hover:bg-[#faf8f5] transition-colors cursor-pointer"
           >
-            ← Prev
+            {t("btnPrev")}
           </button>
           <button
             type="button"
             onClick={() => setActiveStep((prev) => (prev < 7 ? prev + 1 : 0))}
-            className="px-2.5 py-1 text-xs bg-[#236338] text-white hover:bg-[#1a4a2b] transition-colors"
+            className="px-2.5 py-1 text-xs bg-[#236338] text-white hover:bg-[#1a4a2b] transition-colors cursor-pointer shadow-2xs"
           >
-            Next →
+            {t("btnNext")}
           </button>
         </div>
       </div>

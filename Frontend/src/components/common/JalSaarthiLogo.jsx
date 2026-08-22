@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "../../context/LanguageContext";
 
 export function JalSaarthiEmblem({ size = 36, className = "" }) {
   return (
@@ -81,6 +82,8 @@ export function JalSaarthiLogo({
   showSubtitle = true,
   className = "",
 }) {
+  const { t } = useLanguage();
+
   const emblemSizes = {
     sm: 28,
     md: 36,
@@ -124,7 +127,7 @@ export function JalSaarthiLogo({
             className={`text-[10px] sm:text-[11px] font-medium tracking-tight mt-0.5 leading-tight ${isDark ? "text-[#c8ded0]" : "text-[#6e6255]"
               }`}
           >
-            Smart Groundwater & Agri Platform
+            {t("brandSubtitle")}
           </span>
         )}
       </div>

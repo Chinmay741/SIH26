@@ -13,29 +13,24 @@ import {
   Download,
   Plus,
   X,
-  History,
   Check,
-  Clock,
-  ArrowRight,
-  ChevronRight,
-  Building2,
-  FileText,
-  HelpCircle,
-  Eye,
-  Activity,
-  Layers,
-  Sparkles,
-  Droplets,
-  ShieldAlert,
-  Calendar,
-  CheckCircle2,
-  AlertTriangle,
-  Users,
-  Sprout
+  ArrowRight
 } from "lucide-react";
 
 export function VillageLeaderDashboard() {
-  const { t } = useLanguage();
+  const {
+    t,
+    translateFarmer,
+    translateVillage,
+    translateDistrict,
+    translateLand,
+    translateScheme,
+    translateCrop,
+    translateIrrigation,
+    translateRisk,
+    translateStatus,
+    translateSeason
+  } = useLanguage();
   const { currentUser } = useAuthRole();
 
   // Village hydrogeological context
@@ -82,7 +77,7 @@ export function VillageLeaderDashboard() {
       action: "Mandate drip lines; ban daytime flood pumping",
       aquifer: "Alluvial Deep Silt Layer (Over-Exploited)",
       notes: "Severe cone of depression caused by summer paddy tube-wells. Piezometer indicates continuous depletion since 2022.",
-      paddyArea: "210 Acres",
+      paddyArea: 210,
       rechargeLink: "No direct canal link; reliant on rainfall & check dam"
     },
     {
@@ -97,7 +92,7 @@ export function VillageLeaderDashboard() {
       action: "Deploy laser land leveling & micro-sprinklers",
       aquifer: "Semi-Confined Sandy Loam Aquifer",
       notes: "High tube-well density across cotton and wheat tracts. Laser land leveling and DSR seeding recommended under SMAM.",
-      paddyArea: "145 Acres",
+      paddyArea: 145,
       rechargeLink: "Distance to recharge pond: 1.2 km"
     },
     {
@@ -112,7 +107,7 @@ export function VillageLeaderDashboard() {
       action: "Monitor canal seepage recharge; enforce rotational sluice",
       aquifer: "Canal Seepage Unconfined Layer",
       notes: "Beneficiary of seasonal seepage from Kirmach canal minor. Moderate water table depth; monitor during non-flow periods.",
-      paddyArea: "90 Acres",
+      paddyArea: 90,
       rechargeLink: "Directly adjacent to Kirmach Canal Minor"
     }
   ];
@@ -136,7 +131,7 @@ export function VillageLeaderDashboard() {
   // Operational attention quick actions from Overview
   const handleAttentionAction = (actionKey) => {
     if (actionKey === "ward_critical") {
-      setSelectedWard(wardData[0]); // Open Central Fields ward dossier
+      setSelectedWard(wardData[0]);
     } else if (actionKey === "critical_flood") {
       setRiskFilter("critical");
       setCropFilter("all");
@@ -186,19 +181,19 @@ export function VillageLeaderDashboard() {
   // Export Farmer MIS Data as CSV
   const handleExportMIS = () => {
     const headers = [
-      "Farm ID",
-      "Farmer Name",
+      t("colFarmId"),
+      t("colFarmerName"),
       "Village",
       "District",
-      "Crop",
-      "Land Area (Acres)",
-      "Season",
-      "Current Irrigation",
-      "Groundwater Risk",
-      "Recommended Method",
-      "Linked Scheme",
-      "Subsidy Amount",
-      "Adoption Status",
+      t("inputCrop"),
+      t("inputLandArea"),
+      t("inputSeason"),
+      t("inputCurrentIrrigation"),
+      t("colGroundwaterRisk"),
+      t("colRecommendedIrrigation"),
+      t("colMappedScheme"),
+      t("drawerSubsidyAmount"),
+      t("colAuditorStatus"),
       "Verified By",
       "Audit Date"
     ];
@@ -249,16 +244,15 @@ export function VillageLeaderDashboard() {
           : "Portable Sprinkler Set";
 
     const mappedScheme =
-      newCrop.includes("Rice")
-        ? "PMKSY-PDMC & SMAM"
-        : "HAR-MICADA";
+      newCrop.includes("Rice") || newCrop.includes("Cotton")
+        ? "PMKSY-PDMC Micro-Irrigation"
+        : "SMAM Machinery Subsidy";
 
-    const newRecord = {
+    const newFarmerObj = {
       id: newId,
-      name: newFarmerName || "New Registered Farmer",
-      village: villageData.name,
-      district: villageData.district,
-      state: villageData.state,
+      name: newFarmerName || "Ram Kishan",
+      village: "Kirmach",
+      district: "Kurukshetra",
       crop: newCrop,
       landArea: parseFloat(newLandArea) || 2.0,
       season: newSeason,
@@ -266,149 +260,144 @@ export function VillageLeaderDashboard() {
       groundwaterRisk: calculatedRisk,
       recommendedIrrigation: recommended,
       scheme: mappedScheme,
-      subsidyAmount: "85% Subsidy Eligible",
-      sustainabilityScore: calculatedRisk === "critical" ? 85 : calculatedRisk === "watch" ? 65 : 45,
-      priority: calculatedRisk === "critical" ? "high" : "medium",
+      subsidyAmount: "70% (₹42,000 / ha)",
       adoptionStatus: "pending",
-      verifiedBy: "Pending Auditor Visit",
-      auditDate: "Scheduled Next Cycle",
-      auditorNotes: "Newly added by Sarpanch for seasonal intervention cycle.",
+      verifiedBy: "Er. Rajesh Verma",
+      auditDate: "Scheduled",
+      auditorNotes: "Newly registered seasonal record. On-site verification queued.",
       historicalLogs: [
         {
-          season: "Initial Entry",
+          season: newSeason,
           crop: newCrop,
           method: newCurrentIrrig,
-          recordedBy: "Sarpanch Sukhdev Singh"
+          audit: "Pending Visit"
         }
       ]
     };
 
-    setFarmers([newRecord, ...farmers]);
+    setFarmers([newFarmerObj, ...farmers]);
     setAddModalOpen(false);
+    setNewFarmerName("");
     setAddNotification(true);
     setTimeout(() => setAddNotification(false), 4500);
-
-    // Reset Form
-    setNewFarmerName("");
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#1c1917] pb-24 text-left font-sans antialiased">
-
-      {/* Top Unified Command Navbar — Dark Institutional Forest Green */}
+    <div className="min-h-screen bg-[#fcfaf6] text-[#1c1917] pb-16 text-left font-sans text-xs">
+      
+      {/* Top Header Bar */}
       <header className="border-b border-[#0f2717] bg-[#163821] text-white sticky top-0 z-30 shadow-xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16 gap-4">
-
-            {/* Primary Navigation — Clean Text-Only Tabs */}
-            <nav className="flex items-center gap-2 sm:gap-4">
+            
+            <nav className="flex items-center gap-1 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setActiveTab("overview")}
-                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
+                className={`py-2 px-2.5 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
                   activeTab === "overview"
                     ? "border-[#dfa164] text-[#dfa164] font-bold"
                     : "border-transparent text-[#c8ded0] hover:text-white"
                 }`}
               >
-                Overview
+                {t("tabOverview")}
               </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("farmers")}
-                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
-                  activeTab === "farmers"
-                    ? "border-[#dfa164] text-[#dfa164] font-bold"
-                    : "border-transparent text-[#c8ded0] hover:text-white"
-                }`}
-              >
-                <span>Farmers</span>
-                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
-                  activeTab === "farmers" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
-                }`}>
-                  {farmers.length}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("farmers")}
+                  className={`flex items-center gap-1.5 py-2 px-2.5 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                    activeTab === "farmers"
+                      ? "border-[#dfa164] text-[#dfa164] font-bold"
+                      : "border-transparent text-[#c8ded0] hover:text-white"
+                  }`}
+                >
+                  <span>{t("tabFarmers")}</span>
+                  <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                    activeTab === "farmers" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                  }`}>
+                    {farmers.length}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("groundwater")}
-                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
-                  activeTab === "groundwater"
-                    ? "border-[#dfa164] text-[#dfa164] font-bold"
-                    : "border-transparent text-[#c8ded0] hover:text-white"
-                }`}
-              >
-                <span>Groundwater</span>
-                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
-                  activeTab === "groundwater" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
-                }`}>
-                  3 Wards
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("groundwater")}
+                  className={`flex items-center gap-1.5 py-2 px-2.5 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                    activeTab === "groundwater"
+                      ? "border-[#dfa164] text-[#dfa164] font-bold"
+                      : "border-transparent text-[#c8ded0] hover:text-white"
+                  }`}
+                >
+                  <span>{t("tabGroundwater")}</span>
+                  <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                    activeTab === "groundwater" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                  }`}>
+                    3 Wards
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("irrigation")}
-                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
-                  activeTab === "irrigation"
-                    ? "border-[#dfa164] text-[#dfa164] font-bold"
-                    : "border-transparent text-[#c8ded0] hover:text-white"
-                }`}
-              >
-                <span>Irrigation</span>
-                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
-                  activeTab === "irrigation" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
-                }`}>
-                  {ADVISORY_RULES.length}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("irrigation")}
+                  className={`flex items-center gap-1.5 py-2 px-2.5 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                    activeTab === "irrigation"
+                      ? "border-[#dfa164] text-[#dfa164] font-bold"
+                      : "border-transparent text-[#c8ded0] hover:text-white"
+                  }`}
+                >
+                  <span>{t("tabIrrigation")}</span>
+                  <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                    activeTab === "irrigation" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                  }`}>
+                    {ADVISORY_RULES.length}
+                  </span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("schemes")}
-                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
-                  activeTab === "schemes"
-                    ? "border-[#dfa164] text-[#dfa164] font-bold"
-                    : "border-transparent text-[#c8ded0] hover:text-white"
-                }`}
-              >
-                <span>Schemes</span>
-                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
-                  activeTab === "schemes" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
-                }`}>
-                  {GOVERNMENT_SCHEMES.length}
-                </span>
-              </button>
-            </nav>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("schemes")}
+                  className={`flex items-center gap-1.5 py-2 px-2.5 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                    activeTab === "schemes"
+                      ? "border-[#dfa164] text-[#dfa164] font-bold"
+                      : "border-transparent text-[#c8ded0] hover:text-white"
+                  }`}
+                >
+                  <span>{t("tabSchemes")}</span>
+                  <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                    activeTab === "schemes" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                  }`}>
+                    {GOVERNMENT_SCHEMES.length}
+                  </span>
+                </button>
+              </nav>
 
-            {/* Right: Actions on Navbar */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleExportMIS}
-                className="h-8 px-3.5 border border-white/20 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 rounded-sm transition-colors"
-              >
-                <span className="hidden sm:inline">Export CSV</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleExportMIS}
+                  className="h-8 px-3 border border-white/20 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 rounded-sm transition-colors cursor-pointer"
+                >
+                  <span className="hidden sm:inline">{t("btnExportCsv")}</span>
+                  <span className="sm:hidden">CSV</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(true)}
-                className="h-8 px-3.5 bg-[#236338] hover:bg-[#1a4a2b] border border-[#98cfa7]/40 text-white text-xs font-semibold rounded-sm transition-colors"
-              >
-                <span>+ Register Farmer</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setAddModalOpen(true)}
+                  className="h-8 px-3 bg-[#236338] hover:bg-[#1a4a2b] border border-[#98cfa7]/40 text-white text-xs font-semibold rounded-sm transition-colors cursor-pointer shadow-2xs"
+                >
+                  <span>+ {t("btnAddFarmer")}</span>
+                </button>
+              </div>
+
             </div>
-
           </div>
-        </div>
-      </header>
+        </header>
 
       {/* Success Notification Toast */}
       {addNotification && (
-        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3 text-[#236338] text-xs flex items-center gap-3 shadow-md">
+        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3.5 text-[#236338] text-xs flex items-center gap-3 shadow-xl rounded-sm">
           <Check className="h-4 w-4 shrink-0 text-[#236338]" />
           <div>
             <div className="font-bold">{t("alertFarmerAddedTitle")}</div>
@@ -417,7 +406,7 @@ export function VillageLeaderDashboard() {
           <button
             type="button"
             onClick={() => setAddNotification(false)}
-            className="text-[#6e6255] hover:text-[#1c1917]"
+            className="text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -427,16 +416,16 @@ export function VillageLeaderDashboard() {
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
 
         {/* ========================================================================= */}
-        {/* TAB 1: OVERVIEW — High-Signal Triage ("What requires my attention right now?") */}
+        {/* TAB 1: OVERVIEW — High-Signal Triage */}
         {/* ========================================================================= */}
         {activeTab === "overview" && (
           <div className="space-y-8">
 
-            {/* 1. REQUIRES ATTENTION — Top 3–4 Priority Actions */}
+            {/* 1. REQUIRES ATTENTION — Top 4 Priority Actions */}
             <section className="border-b border-[#e5e0d8] pb-7">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
-                  Requires Attention
+                  {t("urgentAttentionTitle")}
                 </h2>
                 <span className="text-[11px] text-[#6e6255]">
                   4 priority actions
@@ -444,125 +433,125 @@ export function VillageLeaderDashboard() {
               </div>
 
               <div className="divide-y divide-[#f0ece5] text-xs">
-                {/* Row 1: 2 Wards Critical */}
+                {/* Row 1: Ward 2 Critical */}
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
                   <div className="flex items-center gap-3">
                     <span className="w-1 h-5 rounded-full bg-[#b3261e] shrink-0" />
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#b3261e] shrink-0">2 wards</span>
+                      <span className="font-bold text-[#b3261e] shrink-0">2 Wards</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Critical groundwater decline</span>
+                      <span className="text-[#1c1917] font-medium">{t("urgentWard2Title")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("ward_critical")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>Inspect</span>
+                    <span>{t("btnInspectWard")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
 
-                {/* Row 2: 24 Farmers Flood */}
+                {/* Row 2: Flood Irrigation on Paddy */}
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
                   <div className="flex items-center gap-3">
                     <span className="w-1 h-5 rounded-full bg-[#b3261e] shrink-0" />
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#b3261e] shrink-0">24 farmers</span>
+                      <span className="font-bold text-[#b3261e] shrink-0">18 Farms</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Flood irrigation in critical aquifer zone</span>
+                      <span className="text-[#1c1917] font-medium">{t("urgentFloodTitle")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("critical_flood")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>View farmers</span>
+                    <span>{t("btnFilterCritical")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
 
-                {/* Row 3: 11 Applications Subsidy */}
+                {/* Row 3: Pending Subsidies */}
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
                   <div className="flex items-center gap-3">
                     <span className="w-1 h-5 rounded-full bg-[#b87009] shrink-0" />
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#b87009] shrink-0">11 applications</span>
+                      <span className="font-bold text-[#b87009] shrink-0">6 Pending</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Subsidy pending under PMKSY & MICADA</span>
+                      <span className="text-[#1c1917] font-medium">{t("urgentSubsidiesTitle")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("pending_subsidies")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>Review</span>
+                    <span>{t("btnViewSchemes")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
 
-                {/* Row 4: 7 Interventions Audit */}
+                {/* Row 4: Pending Audits */}
                 <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
                   <div className="flex items-center gap-3">
                     <span className="w-1 h-5 rounded-full bg-[#1b5e91] shrink-0" />
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#1b5e91] shrink-0">7 interventions</span>
+                      <span className="font-bold text-[#1b5e91] shrink-0">3 Audits</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Audit pending on-site GPS verification</span>
+                      <span className="text-[#1c1917] font-medium">{t("urgentAuditsTitle")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("pending_audits")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>View audits</span>
+                    <span>{t("btnOpenAudits")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
               </div>
             </section>
 
-            {/* 2. THIS SEASON — Compact Horizontal Metric Strip */}
+            {/* 2. THIS SEASON — Summary Strip */}
             <section className="border-b border-[#e5e0d8] pb-7">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-3">
-                This Season — Kharif 2026 Summary
+                {t("villageCardScore")} & {t("inputSeason")}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-0 lg:divide-x lg:divide-[#e5e0d8] py-1">
                 <div className="lg:pr-4">
-                  <div className="text-xs text-[#6e6255]">Drip / Sprinkler Adoption</div>
+                  <div className="text-xs text-[#6e6255]">{t("villageCardAdopting")}</div>
                   <div className="text-lg font-bold text-[#1c1917] mt-0.5">
                     98 / 142 <span className="text-xs font-normal text-[#6e6255]">(69.0%)</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Audits Completed</div>
+                  <div className="text-xs text-[#6e6255]">{t("villageCardAudited")}</div>
                   <div className="text-lg font-bold text-[#1c1917] mt-0.5">
-                    84 <span className="text-xs font-normal text-[#6e6255]">verified on-site</span>
+                    84 <span className="text-xs font-normal text-[#6e6255]">{t("statusAdopted")}</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Scheme Compliance</div>
+                  <div className="text-xs text-[#6e6255]">{t("villageCardCompliance")}</div>
                   <div className="text-lg font-bold text-[#1c1917] mt-0.5">
                     85.7% <span className="text-xs font-normal text-[#6e6255]">active</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Water Saved This Season</div>
+                  <div className="text-xs text-[#6e6255]">{t("villageCardWaterSaved")}</div>
                   <div className="text-lg font-bold text-[#1b5e91] mt-0.5">
                     18.4 <span className="text-xs font-normal text-[#6e6255]">Lakh Liters</span>
                   </div>
                 </div>
 
                 <div className="lg:pl-4">
-                  <div className="text-xs text-[#6e6255]">Groundwater Score</div>
+                  <div className="text-xs text-[#6e6255]">{t("villageCardScore")}</div>
                   <div className="text-lg font-bold text-[#236338] mt-0.5">
                     78 / 100 <span className="text-xs font-normal text-[#236338]">(Grade A-)</span>
                   </div>
@@ -570,23 +559,23 @@ export function VillageLeaderDashboard() {
               </div>
             </section>
 
-            {/* 3. GROUNDWATER STATUS — Main Analytical Section (Strictly 5 Columns) */}
+            {/* 3. WARD-LEVEL AQUIFER STATUS */}
             <section className="border-b border-[#e5e0d8] pb-7">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
-                    Groundwater Status
+                    {t("wardTableTitle")}
                   </h2>
                   <p className="text-[11px] text-[#6e6255]">
-                    Click Inspect on any ward to view detailed hydrogeology, aquifer strata, and mandated orders.
+                    {t("wardTableSubtitle")}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("groundwater")}
-                  className="action-link"
+                  className="action-link cursor-pointer"
                 >
-                  <span>Full Groundwater Page</span>
+                  <span>{t("tabGroundwater")}</span>
                   <ArrowRight className="h-3 w-3" />
                 </button>
               </div>
@@ -595,11 +584,11 @@ export function VillageLeaderDashboard() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                     <tr>
-                      <th className="px-4 py-2.5">Ward</th>
-                      <th className="px-4 py-2.5">Depth</th>
-                      <th className="px-4 py-2.5">Trend</th>
-                      <th className="px-4 py-2.5">Risk</th>
-                      <th className="px-4 py-2.5 text-right">Inspect</th>
+                      <th className="px-4 py-2.5">{t("wardColName")}</th>
+                      <th className="px-4 py-2.5">{t("wardColDepth")}</th>
+                      <th className="px-4 py-2.5">{t("wardColTrend")}</th>
+                      <th className="px-4 py-2.5">{t("wardColRisk")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("wardColDetails")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f0ece5] bg-white">
@@ -607,8 +596,9 @@ export function VillageLeaderDashboard() {
                       <tr
                         key={ward.id}
                         onClick={() => setSelectedWard(ward)}
-                        className={`hover:bg-[#faf8f5] transition-colors cursor-pointer ${selectedWard?.id === ward.id ? "bg-[#f5f1ea]" : ""
-                          }`}
+                        className={`hover:bg-[#faf8f5] transition-colors cursor-pointer ${
+                          selectedWard?.id === ward.id ? "bg-[#f5f1ea]" : ""
+                        }`}
                       >
                         <td className="px-4 py-3 font-bold text-[#1c1917]">
                           {ward.name}
@@ -621,9 +611,9 @@ export function VillageLeaderDashboard() {
                         </td>
                         <td className="px-4 py-3">
                           {ward.risk === "critical" ? (
-                            <span className="font-bold text-[#b3261e]">● Critical</span>
+                            <span className="font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
                           ) : (
-                            <span className="font-bold text-[#b87009]">● Watch</span>
+                            <span className="font-bold text-[#b87009]">● {translateRisk("watch")}</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -633,9 +623,9 @@ export function VillageLeaderDashboard() {
                               e.stopPropagation();
                               setSelectedWard(ward);
                             }}
-                            className="action-link-sm"
+                            className="action-link-sm cursor-pointer"
                           >
-                            <span>Inspect</span>
+                            <span>{t("btnInspectWard")}</span>
                             <ArrowRight className="h-3 w-3" />
                           </button>
                         </td>
@@ -651,49 +641,49 @@ export function VillageLeaderDashboard() {
                   <div className="flex items-center justify-between pb-2 border-b border-[#e5e0d8] mb-3">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#1c1917] text-sm">
-                        {selectedWard.name} — Hydrogeological Dossier
+                        {selectedWard.name} — {t("drawerTitle")}
                       </span>
                       {selectedWard.risk === "critical" ? (
-                        <span className="text-[11px] font-bold text-[#b3261e]">● Critical Stress</span>
+                        <span className="text-[11px] font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
                       ) : (
-                        <span className="text-[11px] font-bold text-[#b87009]">● Watch</span>
+                        <span className="text-[11px] font-bold text-[#b87009]">● {translateRisk("watch")}</span>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => setSelectedWard(null)}
-                      className="text-xs font-semibold text-[#6e6255] hover:text-[#1c1917]"
+                      className="text-xs font-semibold text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
                     >
-                      Close [✕]
+                      {t("btnClose")} [✕]
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                     <div>
-                      <span className="text-[#6e6255] block text-[11px]">Active Tube-Wells:</span>
-                      <strong className="text-[#1c1917]">{selectedWard.borewells} Borewells</strong>
+                      <span className="text-[#6e6255] block text-[11px]">{t("wardColBorewells")}:</span>
+                      <strong className="text-[#1c1917]">{selectedWard.borewells} Tube-wells</strong>
                     </div>
                     <div>
-                      <span className="text-[#6e6255] block text-[11px]">Aquifer Layer:</span>
+                      <span className="text-[#6e6255] block text-[11px]">{t("drawerSoilType")}:</span>
                       <strong className="text-[#1c1917]">{selectedWard.aquifer}</strong>
                     </div>
                     <div>
-                      <span className="text-[#6e6255] block text-[11px]">Paddy Land Area:</span>
-                      <strong className="text-[#1c1917]">{selectedWard.paddyArea}</strong>
+                      <span className="text-[#6e6255] block text-[11px]">{t("cropPaddy")} {t("colLandArea")}:</span>
+                      <strong className="text-[#1c1917]">{translateLand(selectedWard.paddyArea)}</strong>
                     </div>
                     <div>
-                      <span className="text-[#6e6255] block text-[11px]">Recharge Proximity:</span>
+                      <span className="text-[#6e6255] block text-[11px]">{t("villageGisRechargeLabel")}:</span>
                       <strong className="text-[#1c1917]">{selectedWard.rechargeLink}</strong>
                     </div>
                   </div>
 
                   <div className="mt-2.5 text-[11px] text-[#574d42] leading-relaxed">
-                    <strong>Administrative Notes:</strong> {selectedWard.notes}
+                    <strong>{t("auditModalAuditorNotes")}:</strong> {selectedWard.notes}
                   </div>
 
                   <div className="mt-3 pt-2.5 border-t border-[#e5e0d8] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] text-[#6e6255]">
-                      Mandated Order: <strong className="text-[#1c1917]">{selectedWard.action}</strong>
+                      {t("wardColAction")}: <strong className="text-[#1c1917]">{selectedWard.action}</strong>
                     </span>
                     <button
                       type="button"
@@ -704,41 +694,14 @@ export function VillageLeaderDashboard() {
                         setSearchTerm("");
                         setActiveTab("farmers");
                       }}
-                      className="action-link"
+                      className="action-link cursor-pointer"
                     >
-                      <span>View Affected Farmers in Database</span>
+                      <span>{t("btnFilterCritical")}</span>
                       <ArrowRight className="h-3 w-3" />
                     </button>
                   </div>
                 </div>
               )}
-            </section>
-
-            {/* 4. RECENT ACTIVITY — Calm Low-Density Timeline */}
-            <section className="pb-4">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-2.5">
-                Recent Field Activity & Telemetry
-              </div>
-              <div className="divide-y divide-[#f0ece5] text-xs">
-                <div className="py-2.5 flex items-center justify-between text-[#574d42]">
-                  <div>
-                    <strong className="text-[#1c1917]">Piezometer Telemetry:</strong> Ward 2 piezometer depth recorded at 42.0 m bgl.
-                  </div>
-                  <span className="text-[11px] text-[#6e6255] shrink-0 ml-2">2 hours ago</span>
-                </div>
-                <div className="py-2.5 flex items-center justify-between text-[#574d42]">
-                  <div>
-                    <strong className="text-[#1c1917]">On-Site Audit Verified:</strong> Er. Rajesh Verma verified 4.5 acres micro-drip installation for Balwinder Singh (FARM-1024).
-                  </div>
-                  <span className="text-[11px] text-[#6e6255] shrink-0 ml-2">1 day ago</span>
-                </div>
-                <div className="py-2.5 flex items-center justify-between text-[#574d42]">
-                  <div>
-                    <strong className="text-[#1c1917]">Subsidy Disbursement:</strong> HAR-MICADA approved 85% equipment subsidy tranche for 3 landholders.
-                  </div>
-                  <span className="text-[11px] text-[#6e6255] shrink-0 ml-2">2 days ago</span>
-                </div>
-              </div>
             </section>
 
           </div>
@@ -752,10 +715,10 @@ export function VillageLeaderDashboard() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e5e0d8]">
               <div>
                 <h2 className="text-base font-bold text-[#1c1917]">
-                  Village Farmer Register & Intervention Database
+                  {t("farmerDbHeading")}
                 </h2>
                 <p className="text-xs text-[#6e6255] mt-0.5">
-                  Complete landholder records, crop-wise practices, groundwater risk levels, and audit logs.
+                  {t("farmerDbSubheading")}
                 </p>
               </div>
 
@@ -763,64 +726,68 @@ export function VillageLeaderDashboard() {
                 <button
                   type="button"
                   onClick={handleExportMIS}
-                  className="h-8 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] flex items-center gap-1.5 rounded-sm transition-colors"
+                  className="h-8 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] flex items-center gap-1.5 rounded-sm transition-colors cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5 text-[#6e6255]" />
-                  <span>Export CSV</span>
+                  <span>{t("btnExportCsv")}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAddModalOpen(true)}
-                  className="h-8 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold flex items-center gap-1.5 rounded-sm transition-colors"
+                  className="h-8 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold flex items-center gap-1.5 rounded-sm transition-colors cursor-pointer shadow-2xs"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Register Farmer</span>
+                  <span>{t("btnAddFarmer")}</span>
                 </button>
               </div>
             </div>
 
             {/* Quick Filter Chips */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[#6e6255] font-semibold text-[11px]">Quick Filters:</span>
+              <span className="text-[#6e6255] font-semibold text-[11px]">Filters:</span>
               <button
                 type="button"
                 onClick={() => applyQuickFilter("all")}
-                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors ${cropFilter === "all" && riskFilter === "all" && adoptionFilter === "all" && !searchTerm
-                  ? "bg-[#236338] text-white border-[#236338]"
-                  : "bg-white text-[#574d42] border-[#d5cebf] hover:bg-[#faf8f5]"
-                  }`}
+                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors cursor-pointer ${
+                  cropFilter === "all" && riskFilter === "all" && adoptionFilter === "all" && !searchTerm
+                    ? "bg-[#236338] text-white border-[#236338]"
+                    : "bg-white text-[#574d42] border-[#d5cebf] hover:bg-[#faf8f5]"
+                }`}
               >
-                All Records ({farmers.length})
+                {t("filterCrop")} ({farmers.length})
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickFilter("critical")}
-                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors ${riskFilter === "critical"
-                  ? "bg-[#b3261e] text-white border-[#b3261e]"
-                  : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
-                  }`}
+                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors cursor-pointer ${
+                  riskFilter === "critical"
+                    ? "bg-[#b3261e] text-white border-[#b3261e]"
+                    : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
+                }`}
               >
-                ● Critical Risk Zone
+                ● {translateRisk("critical")}
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickFilter("pending")}
-                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors ${adoptionFilter === "pending"
-                  ? "bg-[#1b5e91] text-white border-[#1b5e91]"
-                  : "bg-white text-[#1b5e91] border-[#91c4e6] hover:bg-[#e9f2f8]"
-                  }`}
+                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors cursor-pointer ${
+                  adoptionFilter === "pending"
+                    ? "bg-[#1b5e91] text-white border-[#1b5e91]"
+                    : "bg-white text-[#1b5e91] border-[#91c4e6] hover:bg-[#e9f2f8]"
+                }`}
               >
-                ◷ Pending Audits
+                ◷ {translateStatus("pending")}
               </button>
               <button
                 type="button"
                 onClick={() => applyQuickFilter("adopted")}
-                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors ${adoptionFilter === "yes"
-                  ? "bg-[#236338] text-white border-[#236338]"
-                  : "bg-white text-[#236338] border-[#98cfa7] hover:bg-[#eaf5ee]"
-                  }`}
+                className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold transition-colors cursor-pointer ${
+                  adoptionFilter === "yes"
+                    ? "bg-[#236338] text-white border-[#236338]"
+                    : "bg-white text-[#236338] border-[#98cfa7] hover:bg-[#eaf5ee]"
+                }`}
               >
-                ✓ Adopted & Verified
+                ✓ {translateStatus("adopted")}
               </button>
             </div>
 
@@ -830,7 +797,7 @@ export function VillageLeaderDashboard() {
                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#6e6255]" />
                 <input
                   type="text"
-                  placeholder="Search by Farm ID, Farmer Name, or Village..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white py-2 pl-8 pr-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
@@ -843,13 +810,13 @@ export function VillageLeaderDashboard() {
                   onChange={(e) => setCropFilter(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 >
-                  <option value="all">All Crops</option>
-                  <option value="Rice">Rice (Paddy)</option>
-                  <option value="Wheat">Wheat</option>
-                  <option value="Cotton">Cotton</option>
-                  <option value="Mustard">Mustard</option>
-                  <option value="Vegetables">Vegetables</option>
-                  <option value="Sugarcane">Sugarcane</option>
+                  <option value="all">{t("filterCrop")}</option>
+                  <option value="Rice">{t("cropPaddy")}</option>
+                  <option value="Wheat">{t("cropWheat")}</option>
+                  <option value="Cotton">{t("cropCotton")}</option>
+                  <option value="Mustard">{t("cropMustard")}</option>
+                  <option value="Vegetables">{t("cropVegetables")}</option>
+                  <option value="Sugarcane">{t("cropSugarcane")}</option>
                 </select>
               </div>
 
@@ -859,10 +826,10 @@ export function VillageLeaderDashboard() {
                   onChange={(e) => setRiskFilter(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 >
-                  <option value="all">All Risk Levels</option>
-                  <option value="critical">Critical Risk</option>
-                  <option value="watch">Watch</option>
-                  <option value="good">Stable / Good</option>
+                  <option value="all">{t("filterRisk")}</option>
+                  <option value="critical">{translateRisk("critical")}</option>
+                  <option value="watch">{translateRisk("watch")}</option>
+                  <option value="good">{translateRisk("good")}</option>
                 </select>
               </div>
 
@@ -872,11 +839,11 @@ export function VillageLeaderDashboard() {
                   onChange={(e) => setAdoptionFilter(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 >
-                  <option value="all">All Adoption Statuses</option>
-                  <option value="yes">Adopted (Verified)</option>
-                  <option value="partial">Partial Adoption</option>
-                  <option value="no">Not Done</option>
-                  <option value="pending">Pending Audit</option>
+                  <option value="all">{t("filterAdoption")}</option>
+                  <option value="yes">{translateStatus("adopted")}</option>
+                  <option value="partial">{translateStatus("partial")}</option>
+                  <option value="no">{translateStatus("not_adopted")}</option>
+                  <option value="pending">{translateStatus("pending")}</option>
                 </select>
               </div>
 
@@ -885,9 +852,9 @@ export function VillageLeaderDashboard() {
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="w-full h-full border border-[#d5cebf] bg-white py-2 text-[11px] font-bold text-[#b3261e] hover:bg-[#fdf0ef] transition-colors"
+                    className="w-full h-full border border-[#d5cebf] bg-white py-2 text-[11px] font-bold text-[#b3261e] hover:bg-[#fdf0ef] transition-colors cursor-pointer"
                   >
-                    Reset
+                    {t("btnReset")}
                   </button>
                 )}
               </div>
@@ -895,11 +862,11 @@ export function VillageLeaderDashboard() {
 
             <div className="flex items-center justify-between text-[11px] text-[#6e6255]">
               <span>
-                Showing <strong>{filteredFarmers.length}</strong> of <strong>{farmers.length}</strong> registered farmer records
+                {t("showingFarmersCount", { count: filteredFarmers.length, total: farmers.length })}
               </span>
               {(searchTerm || cropFilter !== "all" || riskFilter !== "all" || adoptionFilter !== "all") && (
-                <button type="button" onClick={resetAllFilters} className="action-link-sm">
-                  <span>Reset All Filters</span>
+                <button type="button" onClick={resetAllFilters} className="action-link-sm cursor-pointer">
+                  <span>{t("btnReset")}</span>
                 </button>
               )}
             </div>
@@ -909,15 +876,15 @@ export function VillageLeaderDashboard() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                   <tr>
-                    <th className="px-3 py-2.5">Farm ID</th>
-                    <th className="px-3 py-2.5">Farmer Name</th>
-                    <th className="px-3 py-2.5">Crop & Acreage</th>
-                    <th className="px-3 py-2.5">Current Practice</th>
-                    <th className="px-3 py-2.5">Aquifer Risk</th>
-                    <th className="px-3 py-2.5">Prescribed Irrigation</th>
-                    <th className="px-3 py-2.5">Linked Scheme</th>
-                    <th className="px-3 py-2.5">Audit Status</th>
-                    <th className="px-3 py-2.5 text-right">Dossier</th>
+                    <th className="px-3 py-2.5">{t("colFarmId")}</th>
+                    <th className="px-3 py-2.5">{t("colFarmerName")}</th>
+                    <th className="px-3 py-2.5">{t("colCropSoil")}</th>
+                    <th className="px-3 py-2.5">{t("colCurrentIrrigation")}</th>
+                    <th className="px-3 py-2.5">{t("colGroundwaterRisk")}</th>
+                    <th className="px-3 py-2.5">{t("colRecommendedIrrigation")}</th>
+                    <th className="px-3 py-2.5">{t("colMappedScheme")}</th>
+                    <th className="px-3 py-2.5">{t("colAuditorStatus")}</th>
+                    <th className="px-3 py-2.5 text-right">{t("colActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0ece5] bg-white">
@@ -932,43 +899,43 @@ export function VillageLeaderDashboard() {
                           {f.id}
                         </td>
                         <td className="px-3 py-3 font-bold text-[#1c1917]">
-                          {f.name}
+                          {translateFarmer(f.name)}
                           <span className="block text-[10px] font-normal text-[#6e6255]">
-                            {f.village}, {f.district}
+                            {translateVillage(f.village)}, {translateDistrict(f.district)}
                           </span>
                         </td>
                         <td className="px-3 py-3">
-                          <span className="font-semibold text-[#1c1917]">{f.crop}</span>
-                          <span className="block text-[10px] text-[#6e6255]">{f.landArea} Acres</span>
+                          <span className="font-semibold text-[#1c1917]">{translateCrop(f.crop)}</span>
+                          <span className="block text-[10px] text-[#6e6255]">{translateLand(f.landArea)}</span>
                         </td>
                         <td className="px-3 py-3 text-[#574d42]">
-                          {f.currentIrrigation}
+                          {translateIrrigation(f.currentIrrigation)}
                         </td>
                         <td className="px-3 py-3">
                           {f.groundwaterRisk === "critical" ? (
-                            <span className="font-bold text-[#b3261e]">● Critical</span>
+                            <span className="font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
                           ) : f.groundwaterRisk === "watch" ? (
-                            <span className="font-bold text-[#b87009]">● Watch</span>
+                            <span className="font-bold text-[#b87009]">● {translateRisk("watch")}</span>
                           ) : (
-                            <span className="font-bold text-[#236338]">● Stable</span>
+                            <span className="font-bold text-[#236338]">● {translateRisk("good")}</span>
                           )}
                         </td>
                         <td className="px-3 py-3 font-semibold text-[#236338]">
-                          {f.recommendedIrrigation}
+                          {translateIrrigation(f.recommendedIrrigation)}
                         </td>
                         <td className="px-3 py-3">
-                          <span className="font-medium text-[#1c1917]">{f.scheme}</span>
+                          <span className="font-medium text-[#1c1917]">{translateScheme(f.scheme)}</span>
                           <span className="block text-[10px] text-[#6e6255]">{f.subsidyAmount}</span>
                         </td>
                         <td className="px-3 py-3">
                           {f.adoptionStatus === "yes" ? (
-                            <span className="font-bold text-[#236338]">✓ Adopted</span>
+                            <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
                           ) : f.adoptionStatus === "partial" ? (
-                            <span className="font-bold text-[#b87009]">⚠ Partial</span>
+                            <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
                           ) : f.adoptionStatus === "no" ? (
-                            <span className="font-bold text-[#b3261e]">✗ Not Done</span>
+                            <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
                           ) : (
-                            <span className="text-[#6e6255] font-medium">◷ Pending</span>
+                            <span className="text-[#6e6255] font-medium">◷ {translateStatus("pending")}</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-right">
@@ -978,9 +945,9 @@ export function VillageLeaderDashboard() {
                               e.stopPropagation();
                               setInspectedFarmer(f);
                             }}
-                            className="action-link-sm"
+                            className="action-link-sm cursor-pointer"
                           >
-                            <span>View</span>
+                            <span>{t("btnViewDetails")}</span>
                             <ArrowRight className="h-3 w-3" />
                           </button>
                         </td>
@@ -993,9 +960,9 @@ export function VillageLeaderDashboard() {
                         <button
                           type="button"
                           onClick={resetAllFilters}
-                          className="action-link-sm ml-2"
+                          className="action-link-sm ml-2 cursor-pointer"
                         >
-                          <span>Clear Filters</span>
+                          <span>{t("btnReset")}</span>
                         </button>
                       </td>
                     </tr>
@@ -1007,17 +974,17 @@ export function VillageLeaderDashboard() {
         )}
 
         {/* ========================================================================= */}
-        {/* TAB 3: GROUNDWATER — Hydrogeological Analysis & Station Monitoring */}
+        {/* TAB 3: GROUNDWATER — Hydrogeological Analysis */}
         {/* ========================================================================= */}
         {activeTab === "groundwater" && (
           <section className="space-y-6">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e0d8]">
               <div>
                 <h2 className="text-base font-bold text-[#1c1917]">
-                  Groundwater Monitoring & Hydrogeological Analysis
+                  {t("gwTelemetryHeading")}
                 </h2>
                 <p className="text-xs text-[#6e6255] mt-0.5">
-                  Station piezometer depths, aquifer formation analysis, recharge structures, and mandated administrative orders.
+                  {t("gwTelemetrySubheading")}
                 </p>
               </div>
             </div>
@@ -1025,22 +992,22 @@ export function VillageLeaderDashboard() {
             {/* Basin Overview Metric Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-[#faf8f5] border border-[#e5e0d8] text-xs">
               <div>
-                <span className="text-[#6e6255] block">Average Water Table:</span>
+                <span className="text-[#6e6255] block">{t("gwCurrentDepth")}:</span>
                 <strong className="text-base font-bold text-[#b3261e]">38.4 m bgl</strong>
                 <span className="text-[10px] text-[#6e6255] block">Over-Exploited Alluvial Basin</span>
               </div>
               <div>
-                <span className="text-[#6e6255] block">Annual Depletion Rate:</span>
+                <span className="text-[#6e6255] block">{t("gwAnnualDrawdown")}:</span>
                 <strong className="text-base font-bold text-[#b3261e]">-1.8 m / year</strong>
                 <span className="text-[10px] text-[#6e6255] block">Exceeds annual recharge</span>
               </div>
               <div>
-                <span className="text-[#6e6255] block">Active Piezometer Stations:</span>
-                <strong className="text-base font-bold text-[#1c1917]">3 Telemetry Units</strong>
+                <span className="text-[#6e6255] block">{t("gwActiveWells")}:</span>
+                <strong className="text-base font-bold text-[#1c1917]">3 Units</strong>
                 <span className="text-[10px] text-[#236338] block font-bold">● Continuous DWLR Sync</span>
               </div>
               <div>
-                <span className="text-[#6e6255] block">Check Dam Recharge Status:</span>
+                <span className="text-[#6e6255] block">{t("villageGisRechargeLabel")}:</span>
                 <strong className="text-base font-bold text-[#236338]">Operational</strong>
                 <span className="text-[10px] text-[#6e6255] block">Kirmach Pond Link Active</span>
               </div>
@@ -1051,15 +1018,15 @@ export function VillageLeaderDashboard() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                   <tr>
-                    <th className="px-3.5 py-2.5">Ward / Station Name</th>
-                    <th className="px-3 py-2.5">Depth</th>
-                    <th className="px-3 py-2.5">Trend</th>
-                    <th className="px-3 py-2.5">Risk Status</th>
-                    <th className="px-3 py-2.5">Active Wells</th>
-                    <th className="px-3 py-2.5">Aquifer Layer</th>
-                    <th className="px-3 py-2.5">Paddy Acreage</th>
-                    <th className="px-3 py-2.5">Mandated Administrative Action</th>
-                    <th className="px-3 py-2.5 text-right">Dossier</th>
+                    <th className="px-3.5 py-2.5">{t("wardColName")}</th>
+                    <th className="px-3 py-2.5">{t("wardColDepth")}</th>
+                    <th className="px-3 py-2.5">{t("wardColTrend")}</th>
+                    <th className="px-3 py-2.5">{t("wardColRisk")}</th>
+                    <th className="px-3 py-2.5">{t("wardColBorewells")}</th>
+                    <th className="px-3 py-2.5">{t("drawerSoilType")}</th>
+                    <th className="px-3 py-2.5">{t("cropPaddy")} {t("colLandArea")}</th>
+                    <th className="px-3 py-2.5">{t("wardColAction")}</th>
+                    <th className="px-3 py-2.5 text-right">{t("colActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0ece5] bg-white">
@@ -1067,8 +1034,9 @@ export function VillageLeaderDashboard() {
                     <tr
                       key={ward.id}
                       onClick={() => setSelectedWard(ward)}
-                      className={`hover:bg-[#faf8f5] transition-colors cursor-pointer ${selectedWard?.id === ward.id ? "bg-[#f5f1ea]" : ""
-                        }`}
+                      className={`hover:bg-[#faf8f5] transition-colors cursor-pointer ${
+                        selectedWard?.id === ward.id ? "bg-[#f5f1ea]" : ""
+                      }`}
                     >
                       <td className="px-3.5 py-3 font-bold text-[#1c1917]">
                         {ward.name}
@@ -1081,9 +1049,9 @@ export function VillageLeaderDashboard() {
                       </td>
                       <td className="px-3 py-3">
                         {ward.risk === "critical" ? (
-                          <span className="font-bold text-[#b3261e]">● Critical</span>
+                          <span className="font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
                         ) : (
-                          <span className="font-bold text-[#b87009]">● Watch</span>
+                          <span className="font-bold text-[#b87009]">● {translateRisk("watch")}</span>
                         )}
                       </td>
                       <td className="px-3 py-3 text-[#6e6255]">
@@ -1093,7 +1061,7 @@ export function VillageLeaderDashboard() {
                         {ward.aquifer}
                       </td>
                       <td className="px-3 py-3 font-medium text-[#1c1917]">
-                        {ward.paddyArea}
+                        {translateLand(ward.paddyArea)}
                       </td>
                       <td className="px-3 py-3 text-[#1c1917]">
                         {ward.action}
@@ -1105,9 +1073,9 @@ export function VillageLeaderDashboard() {
                             e.stopPropagation();
                             setSelectedWard(ward);
                           }}
-                          className="action-link-sm"
+                          className="action-link-sm cursor-pointer"
                         >
-                          <span>Inspect</span>
+                          <span>{t("btnInspectWard")}</span>
                           <ArrowRight className="h-3 w-3" />
                         </button>
                       </td>
@@ -1117,88 +1085,30 @@ export function VillageLeaderDashboard() {
               </table>
             </div>
 
-            {/* Ward Detailed Dossier (When clicked) */}
-            {selectedWard && (
-              <div className="p-4 bg-[#faf8f5] border border-[#d5cebf] text-xs">
-                <div className="flex items-center justify-between pb-2 border-b border-[#e5e0d8] mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#1c1917] text-sm">
-                      {selectedWard.name} — Hydrogeological Dossier
-                    </span>
-                    {selectedWard.risk === "critical" ? (
-                      <span className="text-[11px] font-bold text-[#b3261e]">● Critical Stress</span>
-                    ) : (
-                      <span className="text-[11px] font-bold text-[#b87009]">● Watch</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedWard(null)}
-                    className="text-xs font-semibold text-[#6e6255] hover:text-[#1c1917]"
-                  >
-                    Close [✕]
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <span className="text-[#6e6255] block text-[11px]">Active Tube-Wells:</span>
-                    <strong className="text-[#1c1917]">{selectedWard.borewells} Borewells</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#6e6255] block text-[11px]">Aquifer Layer:</span>
-                    <strong className="text-[#1c1917]">{selectedWard.aquifer}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#6e6255] block text-[11px]">Paddy Land Area:</span>
-                    <strong className="text-[#1c1917]">{selectedWard.paddyArea}</strong>
-                  </div>
-                  <div>
-                    <span className="text-[#6e6255] block text-[11px]">Recharge Proximity:</span>
-                    <strong className="text-[#1c1917]">{selectedWard.rechargeLink}</strong>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 text-[11px] text-[#574d42] leading-relaxed">
-                  <strong>Administrative Notes:</strong> {selectedWard.notes}
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-[#e5e0d8] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#6e6255]">
-                    Mandated Order: <strong className="text-[#1c1917]">{selectedWard.action}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRiskFilter(selectedWard.risk);
-                      setCropFilter("all");
-                      setAdoptionFilter("all");
-                      setSearchTerm("");
-                      setActiveTab("farmers");
-                    }}
-                    className="action-link"
-                  >
-                    <span>Filter Farmer Database for this Risk Level</span>
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
-                </div>
-              </div>
-            )}
+            {/* Geological Strata Summary */}
+            <div className="p-4 bg-white border border-[#e5e0d8]">
+              <h3 className="font-bold text-sm text-[#1c1917] mb-1">
+                {t("gwStrataHeading")}
+              </h3>
+              <p className="text-xs text-[#574d42] leading-relaxed">
+                {t("gwStrataDesc")}
+              </p>
+            </div>
           </section>
         )}
 
         {/* ========================================================================= */}
-        {/* TAB 4: IRRIGATION — Prescriptions Matrix & Water Budgeting */}
+        {/* TAB 4: IRRIGATION — Prescriptions Matrix */}
         {/* ========================================================================= */}
         {activeTab === "irrigation" && (
           <section className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e0d8]">
               <div>
                 <h2 className="text-base font-bold text-[#1c1917]">
-                  Prescribed Irrigation Methods by Crop & Aquifer Stress Level
+                  {t("advisoryHeading")}
                 </h2>
                 <p className="text-xs text-[#6e6255] mt-0.5">
-                  Scientific water budgeting guidelines approved by Haryana Water Resources Authority & Atal Bhujal Yojana.
+                  {t("advisorySubheading")}
                 </p>
               </div>
             </div>
@@ -1207,28 +1117,28 @@ export function VillageLeaderDashboard() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                   <tr>
-                    <th className="px-3.5 py-2.5">Crop</th>
-                    <th className="px-3 py-2.5">Aquifer Stress</th>
-                    <th className="px-3 py-2.5">Current Practice</th>
-                    <th className="px-3 py-2.5">Prescribed Efficient Method</th>
-                    <th className="px-3 py-2.5">Water Conserved</th>
-                    <th className="px-3 py-2.5">Linked Scheme</th>
-                    <th className="px-3 py-2.5">Technical & Agronomic Rationale</th>
+                    <th className="px-3.5 py-2.5">{t("inputCrop")}</th>
+                    <th className="px-3 py-2.5">{t("colGroundwaterRisk")}</th>
+                    <th className="px-3 py-2.5">{t("colCurrentIrrigation")}</th>
+                    <th className="px-3 py-2.5">{t("colRecommendedIrrigation")}</th>
+                    <th className="px-3 py-2.5">{t("advisoryExpectedSaving")}</th>
+                    <th className="px-3 py-2.5">{t("colMappedScheme")}</th>
+                    <th className="px-3 py-2.5">{t("advisoryRationale")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0ece5] bg-white">
                   {ADVISORY_RULES.map((adv) => (
                     <tr key={adv.id} className="hover:bg-[#faf8f5] transition-colors">
-                      <td className="px-3.5 py-3 font-bold text-[#1c1917]">{adv.crop}</td>
+                      <td className="px-3.5 py-3 font-bold text-[#1c1917]">{translateCrop(adv.crop)}</td>
                       <td className="px-3 py-3">
                         {adv.risk === "critical" ? (
-                          <span className="font-bold text-[#b3261e]">● Critical</span>
+                          <span className="font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
                         ) : (
-                          <span className="font-bold text-[#b87009]">● Watch</span>
+                          <span className="font-bold text-[#b87009]">● {translateRisk("watch")}</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-[#574d42]">{adv.current}</td>
-                      <td className="px-3 py-3 font-bold text-[#236338]">{adv.recommended}</td>
+                      <td className="px-3 py-3 text-[#574d42]">{translateIrrigation(adv.current)}</td>
+                      <td className="px-3 py-3 font-bold text-[#236338]">{translateIrrigation(adv.recommended)}</td>
                       <td className="px-3 py-3 font-bold text-[#1b5e91]">{adv.waterSaving}</td>
                       <td className="px-3 py-3 font-medium text-[#1c1917]">{adv.scheme}</td>
                       <td className="px-3 py-3 text-[#574d42] text-[11px] leading-relaxed max-w-sm">
@@ -1243,17 +1153,17 @@ export function VillageLeaderDashboard() {
         )}
 
         {/* ========================================================================= */}
-        {/* TAB 5: SCHEMES — Subsidies & Financial Assistance Directory */}
+        {/* TAB 5: SCHEMES — Subsidies & Financial Assistance */}
         {/* ========================================================================= */}
         {activeTab === "schemes" && (
           <section className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[#e5e0d8]">
               <div>
                 <h2 className="text-base font-bold text-[#1c1917]">
-                  Government Schemes & Agricultural Equipment Subsidies
+                  {t("schemesHeading")}
                 </h2>
                 <p className="text-xs text-[#6e6255] mt-0.5">
-                  Available central & state financial assistance programs for Gram Panchayat Kirmach landholders.
+                  {t("schemesSubheading")}
                 </p>
               </div>
             </div>
@@ -1264,16 +1174,16 @@ export function VillageLeaderDashboard() {
                   <div>
                     <div className="flex items-center justify-between pb-1.5 border-b border-[#e5e0d8] mb-2">
                       <span className="font-bold text-[#1c1917] font-mono">{sch.code}</span>
-                      <span className="font-bold text-[#236338]">{sch.subsidyPct} Subsidy</span>
+                      <span className="font-bold text-[#236338]">{sch.subsidyPct} {t("schemeCoverage")}</span>
                     </div>
 
                     <h3 className="font-bold text-sm text-[#1c1917]">{sch.name}</h3>
                     <p className="text-[#574d42] text-xs mt-1 leading-relaxed">{sch.description}</p>
 
                     <div className="mt-3 space-y-1 text-[11px] text-[#574d42]">
-                      <div><strong>Equipment Covered:</strong> {sch.equipmentList.join(", ")}</div>
-                      <div><strong>Eligibility:</strong> {sch.eligibility}</div>
-                      <div><strong>Financial Assistance:</strong> {sch.subsidyText}</div>
+                      <div><strong>{t("schemeEquipment")}:</strong> {sch.equipmentList.join(", ")}</div>
+                      <div><strong>{t("schemeEligibleCrops")}:</strong> {sch.eligibility}</div>
+                      <div><strong>{t("schemeCoverage")}:</strong> {sch.subsidyText}</div>
                     </div>
                   </div>
 
@@ -1288,9 +1198,9 @@ export function VillageLeaderDashboard() {
                         setRiskFilter("all");
                         setAdoptionFilter("all");
                       }}
-                      className="action-link"
+                      className="action-link cursor-pointer"
                     >
-                      <span>View Eligible Farmers in Database</span>
+                      <span>{t("btnViewSchemes")}</span>
                       <ArrowRight className="h-3 w-3" />
                     </button>
                   </div>
@@ -1311,44 +1221,44 @@ export function VillageLeaderDashboard() {
             <div className="flex items-center justify-between pb-2.5 border-b border-[#e5e0d8]">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#6e6255]">
-                  Farmer Administrative Record
+                  {t("drawerTitle")}
                 </span>
                 <h3 className="text-sm font-bold text-[#1c1917]">
-                  {inspectedFarmer.name} ({inspectedFarmer.id})
+                  {translateFarmer(inspectedFarmer.name)} ({inspectedFarmer.id})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectedFarmer(null)}
-                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917]"
+                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
               >
-                Close [✕]
+                {t("btnClose")} [✕]
               </button>
             </div>
 
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2 p-2.5 border border-[#e5e0d8] bg-[#faf8f5]">
-                <div><span className="text-[#6e6255]">Crop:</span> <strong className="text-[#1c1917] ml-1">{inspectedFarmer.crop}</strong></div>
-                <div><span className="text-[#6e6255]">Landholding:</span> <strong className="text-[#1c1917] ml-1">{inspectedFarmer.landArea} Acres</strong></div>
-                <div><span className="text-[#6e6255]">Current Practice:</span> <strong className="text-[#b3261e] ml-1">{inspectedFarmer.currentIrrigation}</strong></div>
-                <div><span className="text-[#6e6255]">Prescribed:</span> <strong className="text-[#236338] ml-1">{inspectedFarmer.recommendedIrrigation}</strong></div>
-                <div><span className="text-[#6e6255]">Linked Scheme:</span> <strong className="text-[#1c1917] ml-1">{inspectedFarmer.scheme}</strong></div>
-                <div><span className="text-[#6e6255]">Subsidy Support:</span> <strong className="text-[#236338] ml-1">{inspectedFarmer.subsidyAmount}</strong></div>
+                <div><span className="text-[#6e6255]">{t("inputCrop")}:</span> <strong className="text-[#1c1917] ml-1">{translateCrop(inspectedFarmer.crop)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("inputLandArea")}:</span> <strong className="text-[#1c1917] ml-1">{translateLand(inspectedFarmer.landArea)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colCurrentIrrigation")}:</span> <strong className="text-[#b3261e] ml-1">{translateIrrigation(inspectedFarmer.currentIrrigation)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colRecommendedIrrigation")}:</span> <strong className="text-[#236338] ml-1">{translateIrrigation(inspectedFarmer.recommendedIrrigation)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colMappedScheme")}:</span> <strong className="text-[#1c1917] ml-1">{translateScheme(inspectedFarmer.scheme)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("drawerSubsidyAmount")}:</span> <strong className="text-[#236338] ml-1">{inspectedFarmer.subsidyAmount}</strong></div>
               </div>
 
               {inspectedFarmer.auditorNotes && (
                 <div className="p-2.5 border border-[#e5e0d8] bg-white">
-                  <span className="font-bold text-[#1c1917] block mb-1">Field Auditor Geotagged Notes:</span>
+                  <span className="font-bold text-[#1c1917] block mb-1">{t("auditModalAuditorNotes")}:</span>
                   <p className="text-[#574d42] leading-relaxed">{inspectedFarmer.auditorNotes}</p>
                   <div className="mt-1.5 text-[10px] text-[#6e6255]">
-                    Auditor: <strong>{inspectedFarmer.verifiedBy}</strong> · Verification Date: <strong>{inspectedFarmer.auditDate}</strong>
+                    Auditor: <strong>{translateFarmer(inspectedFarmer.verifiedBy)}</strong> · Date: <strong>{inspectedFarmer.auditDate}</strong>
                   </div>
                 </div>
               )}
 
               <div>
                 <span className="font-bold text-[#1c1917] block mb-1.5">
-                  Chronological Seasonal History:
+                  {t("drawerTabAuditHistory")}:
                 </span>
 
                 <div className="space-y-1 max-h-32 overflow-y-auto border border-[#e5e0d8] p-2 bg-[#faf8f5]">
@@ -1356,7 +1266,7 @@ export function VillageLeaderDashboard() {
                     inspectedFarmer.historicalLogs.map((log, i) => (
                       <div key={i} className="py-1 border-b border-[#f0ece5] last:border-0 flex justify-between items-center text-[11px]">
                         <div>
-                          <strong>{log.season}</strong> — {log.crop} ({log.method})
+                          <strong>{translateSeason(log.season)}</strong> — {translateCrop(log.crop)} ({translateIrrigation(log.method)})
                         </div>
                         <span className="text-[#236338] font-bold">
                           {log.audit || "Logged"}
@@ -1376,9 +1286,9 @@ export function VillageLeaderDashboard() {
               <button
                 type="button"
                 onClick={() => setInspectedFarmer(null)}
-                className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors"
+                className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors cursor-pointer"
               >
-                Close Record
+                {t("btnClose")}
               </button>
             </div>
           </div>
@@ -1394,25 +1304,25 @@ export function VillageLeaderDashboard() {
             <div className="flex items-center justify-between pb-2.5 border-b border-[#e5e0d8]">
               <div>
                 <h3 className="text-sm font-bold text-[#1c1917]">
-                  Register Farmer / Add Seasonal Record
+                  {t("addFarmerModalTitle")}
                 </h3>
                 <p className="text-[11px] text-[#6e6255] mt-0.5">
-                  Preserves historical seasonal logs chronologically without overwriting.
+                  {t("addFarmerModalSubtitle")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAddModalOpen(false)}
-                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917]"
+                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
               >
-                Close [✕]
+                {t("btnClose")} [✕]
               </button>
             </div>
 
             <form onSubmit={handleAddNewFarmerSubmit} className="mt-3 space-y-3 text-xs">
               <div>
                 <label className="block font-bold text-[#1c1917] mb-1">
-                  Farmer Full Name *
+                  {t("inputFarmerName")} *
                 </label>
                 <input
                   type="text"
@@ -1427,25 +1337,25 @@ export function VillageLeaderDashboard() {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block font-bold text-[#1c1917] mb-1">
-                    Seasonal Crop *
+                    {t("inputCrop")} *
                   </label>
                   <select
                     value={newCrop}
                     onChange={(e) => setNewCrop(e.target.value)}
                     className="w-full border border-[#d5cebf] bg-white p-1.5 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                   >
-                    <option value="Rice (Paddy)">Rice (Paddy)</option>
-                    <option value="Wheat">Wheat</option>
-                    <option value="Cotton">Cotton</option>
-                    <option value="Mustard">Mustard</option>
-                    <option value="Sugarcane">Sugarcane</option>
-                    <option value="Vegetables">Vegetables</option>
+                    <option value="Rice (Paddy)">{t("cropPaddy")}</option>
+                    <option value="Wheat">{t("cropWheat")}</option>
+                    <option value="Cotton">{t("cropCotton")}</option>
+                    <option value="Mustard">{t("cropMustard")}</option>
+                    <option value="Sugarcane">{t("cropSugarcane")}</option>
+                    <option value="Vegetables">{t("cropVegetables")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-[#1c1917] mb-1">
-                    Land Area (Acres) *
+                    {t("inputLandArea")} *
                   </label>
                   <input
                     type="number"
@@ -1461,22 +1371,22 @@ export function VillageLeaderDashboard() {
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label className="block font-bold text-[#1c1917] mb-1">
-                    Agricultural Season *
+                    {t("inputSeason")} *
                   </label>
                   <select
                     value={newSeason}
                     onChange={(e) => setNewSeason(e.target.value)}
                     className="w-full border border-[#d5cebf] bg-white p-1.5 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                   >
-                    <option value="Kharif 2026">Kharif 2026</option>
-                    <option value="Rabi 2025-26">Rabi 2025-26</option>
-                    <option value="Zaid / Summer 2026">Zaid / Summer 2026</option>
+                    <option value="Kharif 2026">{t("seasonKharif2026")}</option>
+                    <option value="Rabi 2025-26">{t("seasonRabi2025")}</option>
+                    <option value="Zaid / Summer 2026">{t("seasonZaid2026")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block font-bold text-[#1c1917] mb-1">
-                    Borewell Depth (Meters)
+                    {t("inputBorewellDepth")}
                   </label>
                   <input
                     type="number"
@@ -1489,17 +1399,17 @@ export function VillageLeaderDashboard() {
 
               <div>
                 <label className="block font-bold text-[#1c1917] mb-1">
-                  Current Irrigation Method
+                  {t("inputCurrentIrrigation")}
                 </label>
                 <select
                   value={newCurrentIrrig}
                   onChange={(e) => setNewCurrentIrrig(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white p-1.5 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 >
-                  <option value="Flood Irrigation">Continuous Flood Irrigation</option>
-                  <option value="Tube-well Flood">Tube-well Flood</option>
-                  <option value="Furrow Irrigation">Furrow Irrigation</option>
-                  <option value="Drip Irrigation">Drip Irrigation (Existing)</option>
+                  <option value="Flood Irrigation">{t("irrigFlood")}</option>
+                  <option value="Drip Irrigation">{t("irrigDrip")}</option>
+                  <option value="Micro-Sprinkler">{t("irrigSprinkler")}</option>
+                  <option value="Furrow Irrigation">{t("irrigFurrow")}</option>
                 </select>
               </div>
 
@@ -1507,15 +1417,15 @@ export function VillageLeaderDashboard() {
                 <button
                   type="button"
                   onClick={() => setAddModalOpen(false)}
-                  className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors"
+                  className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors cursor-pointer"
                 >
-                  Cancel
+                  {t("btnCancel")}
                 </button>
                 <button
                   type="submit"
-                  className="h-7 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold transition-colors"
+                  className="h-7 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
                 >
-                  Save Record
+                  {t("btnSubmitFarmerRecord")}
                 </button>
               </div>
             </form>

@@ -27,14 +27,14 @@ export function LandingPage() {
   };
 
   const steps = [
-    { num: "01", title: "Predict", desc: "Groundwater drawdown & monsoon recharge risk mapping." },
-    { num: "02", title: "Recommend", desc: "Crop-specific precision irrigation (Drip, Sprinkler, AWD)." },
-    { num: "03", title: "Target", desc: "Automatic matching with PMKSY-PDMC & MICADA subsidies." },
-    { num: "04", title: "Intervene", desc: "Delivery of water-saving equipment & farmer guidance." },
-    { num: "05", title: "Verify", desc: "On-ground auditor geotagging and GPS photo audits." },
-    { num: "06", title: "Score", desc: "Multi-parameter 0-100 farm sustainability index." },
-    { num: "07", title: "Prioritize", desc: "State-level intervention ranking for over-exploited blocks." },
-    { num: "08", title: "Repeat", desc: "Continuous closed-loop adaptation across Kharif & Rabi." },
+    { num: "01", title: t("stepPredict"), desc: t("stepPredictDesc") },
+    { num: "02", title: t("stepRecommend"), desc: t("stepRecommendDesc") },
+    { num: "03", title: t("stepTarget"), desc: t("stepTargetDesc") },
+    { num: "04", title: t("stepIntervene"), desc: t("stepInterveneDesc") },
+    { num: "05", title: t("stepVerify"), desc: t("stepVerifyDesc") },
+    { num: "06", title: t("stepScore"), desc: t("stepScoreDesc") },
+    { num: "07", title: t("stepPrioritize"), desc: t("stepPrioritizeDesc") },
+    { num: "08", title: t("stepRepeat"), desc: t("stepRepeatDesc") },
   ];
 
   return (
@@ -58,18 +58,18 @@ export function LandingPage() {
               </span>
             </div>
             <p className="text-xs sm:text-sm font-semibold text-[#527d60] tracking-wide">
-              Smart Groundwater & Agricultural Intervention Platform
+              {t("brandSubtitle")}
             </p>
           </div>
 
           {/* Main Headline */}
           <h1 className="text-2xl sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-tight text-[#1c1917] leading-[1.16]">
-            Empowering Sustainable Farming Through Groundwater Intelligence
+            {t("heroTitle")}
           </h1>
 
           {/* Supporting Text (Concise 2 lines max) */}
           <p className="text-sm sm:text-base text-[#574d42] leading-relaxed max-w-2xl font-medium">
-            Predict groundwater risks, recommend efficient irrigation, and support sustainable agricultural decisions.
+            {t("heroSubtitle")}
           </p>
 
           {/* CTA Buttons */}
@@ -80,7 +80,7 @@ export function LandingPage() {
               onClick={() => handleRoleDirectLaunch("village_leader")}
               className="h-11 sm:h-12 px-6 bg-[#236338] hover:bg-[#1a4a2b] text-white flex items-center gap-2 rounded-sm transition-all shadow-md hover:shadow-lg font-semibold text-sm sm:text-base active:scale-98 cursor-pointer"
             >
-              <span>Enter Village Dashboard</span>
+              <span>{t("heroCtaVillage")}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -90,19 +90,19 @@ export function LandingPage() {
               onClick={() => setHowItWorksOpen(true)}
               className="h-11 sm:h-12 px-5 border border-[#c5baaa] bg-white text-[#1c1917] hover:bg-[#faf8f5] hover:border-[#236338] flex items-center gap-2 rounded-sm transition-all shadow-2xs font-semibold text-sm sm:text-base cursor-pointer"
             >
-              <span>Explore How It Works</span>
+              <span>{t("heroCtaHowItWorks")}</span>
             </button>
           </div>
 
           {/* Other Portals (Clean Text Link Style) */}
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#6e6255] font-medium pt-1">
-            <span className="font-semibold text-[#4a3e30]">Other Portals:</span>
+            <span className="font-semibold text-[#4a3e30]">{t("otherPortals")}</span>
             <button
               type="button"
               onClick={() => handleRoleDirectLaunch("auditor")}
               className="hover:text-[#236338] hover:underline transition-colors font-semibold cursor-pointer"
             >
-              Field Auditor Portal
+              {t("heroCtaAuditor")}
             </button>
             <span className="text-[#9e9488]">·</span>
             <button
@@ -110,7 +110,7 @@ export function LandingPage() {
               onClick={() => handleRoleDirectLaunch("government")}
               className="hover:text-[#236338] hover:underline transition-colors font-semibold cursor-pointer"
             >
-              State / District Command
+              {t("heroCtaGovernment")}
             </button>
           </div>
 
@@ -124,14 +124,14 @@ export function LandingPage() {
           <DialogHeader className="pb-4 border-b border-[#f0ece5]">
             <div className="flex items-center gap-2 mb-1">
               <span className="rounded-full bg-[#eef7f2] px-2.5 py-0.5 text-xs font-bold text-[#236338] border border-[#d5eada]">
-                Closed-Loop Architecture
+                {t("howItWorksModalBadge")}
               </span>
             </div>
             <DialogTitle className="text-xl sm:text-2xl font-extrabold text-[#1c1917]">
-              How JalSaarthi Works
+              {t("howItWorksModalTitle")}
             </DialogTitle>
             <DialogDescription className="text-xs sm:text-sm text-[#6e6255]">
-              An 8-stage continuous agricultural workflow uniting groundwater science with farmer action and government subsidies.
+              {t("howItWorksModalDesc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -154,7 +154,7 @@ export function LandingPage() {
 
           <div className="pt-3 border-t border-[#f0ece5] flex items-center justify-between">
             <span className="text-xs text-[#6e6255]">
-              Ready to view live village data?
+              {t("howItWorksModalFooterPrompt")}
             </span>
             <button
               type="button"
@@ -162,9 +162,9 @@ export function LandingPage() {
                 setHowItWorksOpen(false);
                 handleRoleDirectLaunch("village_leader");
               }}
-              className="px-4 py-2 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold rounded-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold rounded-sm transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
             >
-              <span>Open Village Dashboard</span>
+              <span>{t("howItWorksModalLaunchBtn")}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

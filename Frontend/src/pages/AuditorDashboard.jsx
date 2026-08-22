@@ -3,25 +3,27 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuthRole } from "../context/AuthRoleContext";
 import { INITIAL_FARMERS_DATA } from "../lib/platformData";
 import {
-  ClipboardCheck,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
   Search,
-  Download,
   Check,
   X,
-  Eye,
   Camera,
-  MapPin,
-  FileCheck,
   ArrowRight,
-  Send,
-  Plus
+  Send
 } from "lucide-react";
 
 export function AuditorDashboard() {
-  const { t } = useLanguage();
+  const {
+    t,
+    translateFarmer,
+    translateVillage,
+    translateDistrict,
+    translateLand,
+    translateScheme,
+    translateCrop,
+    translateIrrigation,
+    translateRisk,
+    translateStatus
+  } = useLanguage();
   const { currentUser } = useAuthRole();
 
   // Working state for farmer audits (allows live in-memory updates)
@@ -57,7 +59,7 @@ export function AuditorDashboard() {
               month: "short",
               year: "numeric"
             }),
-            verifiedBy: currentUser?.name || "Er. Rajesh Verma (Auditor)",
+            verifiedBy: currentUser?.name || t("demoAuditor"),
           };
         }
         return f;
@@ -87,7 +89,7 @@ export function AuditorDashboard() {
               month: "short",
               year: "numeric"
             }),
-            verifiedBy: currentUser?.name || "Er. Rajesh Verma (Auditor)",
+            verifiedBy: currentUser?.name || t("demoAuditor"),
           };
         }
         return f;
@@ -169,9 +171,9 @@ export function AuditorDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#1c1917] pb-24 text-left font-sans antialiased">
+    <div className="min-h-screen bg-[#fcfaf6] text-[#1c1917] pb-24 text-left font-sans antialiased text-xs">
       
-      {/* Top Unified Command Navbar — Dark Institutional Forest Green */}
+      {/* Top Header Bar */}
       <header className="border-b border-[#0f2717] bg-[#163821] text-white sticky top-0 z-30 shadow-xs">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16 gap-4">
@@ -181,25 +183,25 @@ export function AuditorDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab("overview")}
-                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
+                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
                   activeTab === "overview"
                     ? "border-[#dfa164] text-[#dfa164] font-bold"
                     : "border-transparent text-[#c8ded0] hover:text-white"
                 }`}
               >
-                Overview
+                {t("tabOverview")}
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("queue")}
-                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
                   activeTab === "queue"
                     ? "border-[#dfa164] text-[#dfa164] font-bold"
                     : "border-transparent text-[#c8ded0] hover:text-white"
                 }`}
               >
-                <span>Verification Queue</span>
+                <span>{t("auditorQueueHeading").split("(")[0]}</span>
                 <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
                   activeTab === "queue" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
                 }`}>
@@ -210,13 +212,13 @@ export function AuditorDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab("verified")}
-                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
                   activeTab === "verified"
                     ? "border-[#dfa164] text-[#dfa164] font-bold"
                     : "border-transparent text-[#c8ded0] hover:text-white"
                 }`}
               >
-                <span>Verified Records</span>
+                <span>{t("auditorStatVerified")}</span>
                 <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
                   activeTab === "verified" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
                 }`}>
@@ -227,13 +229,13 @@ export function AuditorDashboard() {
               <button
                 type="button"
                 onClick={() => setActiveTab("log")}
-                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 ${
+                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
                   activeTab === "log"
                     ? "border-[#dfa164] text-[#dfa164] font-bold"
                     : "border-transparent text-[#c8ded0] hover:text-white"
                 }`}
               >
-                Inspection Log
+                {t("drawerTabAuditHistory")}
               </button>
             </nav>
 
@@ -242,9 +244,9 @@ export function AuditorDashboard() {
               <button
                 type="button"
                 onClick={handleSubmitBatch}
-                className="h-8 px-3.5 bg-[#236338] hover:bg-[#1a4a2b] border border-[#98cfa7]/40 text-white text-xs font-semibold rounded-sm transition-colors"
+                className="h-8 px-3.5 bg-[#236338] hover:bg-[#1a4a2b] border border-[#98cfa7]/40 text-white text-xs font-semibold rounded-sm transition-colors cursor-pointer shadow-2xs"
               >
-                <span>Submit Batch Sync</span>
+                <span>{t("auditorBtnSubmitBatch")}</span>
               </button>
             </div>
 
@@ -254,7 +256,7 @@ export function AuditorDashboard() {
 
       {/* Success Notification Toast */}
       {submitToast && (
-        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3 text-[#236338] text-xs flex items-center gap-3 shadow-md">
+        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3.5 text-[#236338] text-xs flex items-center gap-3 shadow-xl rounded-sm">
           <Check className="h-4 w-4 shrink-0 text-[#236338]" />
           <div>
             <div className="font-bold">{t("alertAuditSavedTitle")}</div>
@@ -263,7 +265,7 @@ export function AuditorDashboard() {
           <button
             type="button"
             onClick={() => setSubmitToast(false)}
-            className="text-[#6e6255] hover:text-[#1c1917]"
+            className="text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -282,10 +284,10 @@ export function AuditorDashboard() {
             <section className="border-b border-[#e5e0d8] pb-7">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
-                  Requires Attention
+                  {t("urgentAttentionTitle")}
                 </h2>
                 <span className="text-[11px] text-[#6e6255]">
-                  4 operational field actions
+                  4 field actions
                 </span>
               </div>
 
@@ -297,15 +299,15 @@ export function AuditorDashboard() {
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#b3261e] shrink-0">12 plots</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Critical zone unverified flood irrigation</span>
+                      <span className="text-[#1c1917] font-medium">{t("auditorStatPendingFarms")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("unverified_critical")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>Inspect</span>
+                    <span>{t("btnInspectWard")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
@@ -317,15 +319,15 @@ export function AuditorDashboard() {
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#b3261e] shrink-0">4 warnings</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Equipment delivered but flood pump active</span>
+                      <span className="text-[#1c1917] font-medium">{t("statusNotAdopted")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("non_compliance")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>Review</span>
+                    <span>{t("btnViewDetails")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
@@ -337,15 +339,15 @@ export function AuditorDashboard() {
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#b87009] shrink-0">6 partial</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Farm pond excavated, drip connecting valve pending</span>
+                      <span className="text-[#1c1917] font-medium">{t("statusPartiallyDone")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("partial_install")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>Re-audit</span>
+                    <span>{t("btnInspectWard")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
@@ -355,67 +357,67 @@ export function AuditorDashboard() {
                   <div className="flex items-center gap-3">
                     <span className="w-1 h-5 rounded-full bg-[#1b5e91] shrink-0" />
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#1b5e91] shrink-0">28 submissions</span>
+                      <span className="font-bold text-[#1b5e91] shrink-0">{stats.verified} Verified</span>
                       <span className="text-[#6e6255]">—</span>
-                      <span className="text-[#1c1917] font-medium">Verified on-site, ready for state MIS batch transmission</span>
+                      <span className="text-[#1c1917] font-medium">{t("auditorBtnSubmitBatch")}</span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAttentionAction("submit_batch")}
-                    className="action-link"
+                    className="action-link cursor-pointer"
                   >
-                    <span>Submit batch</span>
+                    <span>{t("btnSubmitAudit")}</span>
                     <ArrowRight className="h-3 w-3" />
                   </button>
                 </div>
               </div>
             </section>
 
-            {/* 2. THIS SEASON — Audit Progress Metric Strip */}
+            {/* 2. PROGRESS METRIC STRIP */}
             <section className="border-b border-[#e5e0d8] pb-7">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-3">
-                This Season — Field Verification Progress
+                {t("auditorDashSubtitle")}
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-0 lg:divide-x lg:divide-[#e5e0d8] py-1">
                 <div className="lg:pr-4">
-                  <div className="text-xs text-[#6e6255]">Assigned Plots</div>
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatTotal")}</div>
                   <div className="text-lg font-bold text-[#1c1917] mt-0.5">
                     {stats.total} <span className="text-xs font-normal text-[#6e6255]">Plots</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Verified On-Site</div>
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatVerified")}</div>
                   <div className="text-lg font-bold text-[#236338] mt-0.5">
                     {stats.verified} <span className="text-xs font-normal text-[#6e6255]">({Math.round((stats.verified / stats.total) * 100)}%)</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Pending Visits</div>
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatPending")}</div>
                   <div className="text-lg font-bold text-[#b87009] mt-0.5">
                     {stats.pending} <span className="text-xs font-normal text-[#6e6255]">Plots</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Full Drip Adoption</div>
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatYes")}</div>
                   <div className="text-lg font-bold text-[#236338] mt-0.5">
-                    {stats.yes} <span className="text-xs font-normal text-[#236338]">✓ Confirmed</span>
+                    {stats.yes} <span className="text-xs font-normal text-[#236338]">✓</span>
                   </div>
                 </div>
 
                 <div className="lg:px-4">
-                  <div className="text-xs text-[#6e6255]">Non-Compliance</div>
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatNo")}</div>
                   <div className="text-lg font-bold text-[#b3261e] mt-0.5">
-                    {stats.no} <span className="text-xs font-normal text-[#b3261e]">✕ Flagged</span>
+                    {stats.no} <span className="text-xs font-normal text-[#b3261e]">✕</span>
                   </div>
                 </div>
 
                 <div className="lg:pl-4">
-                  <div className="text-xs text-[#6e6255]">In-Progress / Partial</div>
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatPartial")}</div>
                   <div className="text-lg font-bold text-[#1b5e91] mt-0.5">
                     {stats.partial} <span className="text-xs font-normal text-[#6e6255]">Plots</span>
                   </div>
@@ -423,23 +425,23 @@ export function AuditorDashboard() {
               </div>
             </section>
 
-            {/* 3. PRIORITY FIELD INSPECTIONS TABLE (Strictly 5 Columns) */}
+            {/* 3. PRIORITY FIELD INSPECTIONS TABLE */}
             <section className="border-b border-[#e5e0d8] pb-7">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
-                    Priority Field Inspection Queue
+                    {t("auditorQueueHeading")}
                   </h2>
                   <p className="text-[11px] text-[#6e6255]">
-                    Click Inspect to record geotagged photos, flow-rate tests, and verification notes.
+                    {t("auditorNotice")}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("queue")}
-                  className="action-link"
+                  className="action-link cursor-pointer"
                 >
-                  <span>Full Verification Queue</span>
+                  <span>{t("btnViewDetails")}</span>
                   <ArrowRight className="h-3 w-3" />
                 </button>
               </div>
@@ -448,11 +450,11 @@ export function AuditorDashboard() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                     <tr>
-                      <th className="px-4 py-2.5">Farm ID</th>
-                      <th className="px-4 py-2.5">Farmer & Village</th>
-                      <th className="px-4 py-2.5">Crop & Land</th>
-                      <th className="px-4 py-2.5">Audit Status</th>
-                      <th className="px-4 py-2.5 text-right">Inspect</th>
+                      <th className="px-4 py-2.5">{t("colFarmId")}</th>
+                      <th className="px-4 py-2.5">{t("colFarmerName")}</th>
+                      <th className="px-4 py-2.5">{t("colCropSoil")}</th>
+                      <th className="px-4 py-2.5">{t("colAuditorStatus")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colActions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f0ece5] bg-white">
@@ -466,22 +468,22 @@ export function AuditorDashboard() {
                           {f.id}
                         </td>
                         <td className="px-4 py-3 font-bold text-[#1c1917]">
-                          {f.name}
-                          <span className="block text-[10px] font-normal text-[#6e6255]">{f.village}</span>
+                          {translateFarmer(f.name)}
+                          <span className="block text-[10px] font-normal text-[#6e6255]">{translateVillage(f.village)}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="font-semibold text-[#1c1917]">{f.crop}</span>
-                          <span className="block text-[10px] text-[#6e6255]">{f.landArea} Acres</span>
+                          <span className="font-semibold text-[#1c1917]">{translateCrop(f.crop)}</span>
+                          <span className="block text-[10px] text-[#6e6255]">{translateLand(f.landArea)}</span>
                         </td>
                         <td className="px-4 py-3">
                           {f.adoptionStatus === "yes" ? (
-                            <span className="font-bold text-[#236338]">✓ Adopted</span>
+                            <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
                           ) : f.adoptionStatus === "partial" ? (
-                            <span className="font-bold text-[#b87009]">⚠ Partial</span>
+                            <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
                           ) : f.adoptionStatus === "no" ? (
-                            <span className="font-bold text-[#b3261e]">✗ Flagged</span>
+                            <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
                           ) : (
-                            <span className="text-[#6e6255] font-medium">◷ Pending Visit</span>
+                            <span className="text-[#6e6255] font-medium">◷ {translateStatus("pending")}</span>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -491,9 +493,9 @@ export function AuditorDashboard() {
                               e.stopPropagation();
                               handleOpenDetailModal(f);
                             }}
-                            className="action-link-sm"
+                            className="action-link-sm cursor-pointer"
                           >
-                            <span>Inspect</span>
+                            <span>{t("btnInspectWard")}</span>
                             <ArrowRight className="h-3 w-3" />
                           </button>
                         </td>
@@ -501,33 +503,6 @@ export function AuditorDashboard() {
                     ))}
                   </tbody>
                 </table>
-              </div>
-            </section>
-
-            {/* 4. RECENT ACTIVITY */}
-            <section className="pb-4">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-2.5">
-                Recent Field Verification Activity
-              </div>
-              <div className="divide-y divide-[#f0ece5] text-xs">
-                <div className="py-2.5 flex items-center justify-between text-[#574d42]">
-                  <div>
-                    <strong className="text-[#1c1917]">GPS Verification:</strong> Balwinder Singh (FARM-1024) micro-drip inspection saved with geotagged photo.
-                  </div>
-                  <span className="text-[11px] text-[#6e6255] shrink-0 ml-2">3 hours ago</span>
-                </div>
-                <div className="py-2.5 flex items-center justify-between text-[#574d42]">
-                  <div>
-                    <strong className="text-[#1c1917]">Notice Issued:</strong> Kuldeep Malik (FARM-1026) issued non-compliance notice for diesel flood pumping.
-                  </div>
-                  <span className="text-[11px] text-[#6e6255] shrink-0 ml-2">1 day ago</span>
-                </div>
-                <div className="py-2.5 flex items-center justify-between text-[#574d42]">
-                  <div>
-                    <strong className="text-[#1c1917]">Batch Sync:</strong> 18 verified records submitted to Haryana Water Resources Authority server.
-                  </div>
-                  <span className="text-[11px] text-[#6e6255] shrink-0 ml-2">2 days ago</span>
-                </div>
               </div>
             </section>
 
@@ -542,20 +517,20 @@ export function AuditorDashboard() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e5e0d8]">
               <div>
                 <h2 className="text-base font-bold text-[#1c1917]">
-                  Field Verification Queue & 1-Click Status Update
+                  {t("auditorQueueHeading")}
                 </h2>
                 <p className="text-xs text-[#6e6255] mt-0.5">
-                  Click [✓ Yes], [✕ No], or [◐ Partial] to update field verification records dynamically in real-time.
+                  {t("auditorQueueSubheading")}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={handleSubmitBatch}
-                className="h-8 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold flex items-center gap-1.5 rounded-sm transition-colors self-start sm:self-auto"
+                className="h-8 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold flex items-center gap-1.5 rounded-sm transition-colors self-start sm:self-auto cursor-pointer shadow-2xs"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Submit Batch Sync</span>
+                <span>{t("auditorBtnSubmitBatch")}</span>
               </button>
             </div>
 
@@ -565,7 +540,7 @@ export function AuditorDashboard() {
                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#6e6255]" />
                 <input
                   type="text"
-                  placeholder="Search Farm ID, Farmer Name, or Village..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white py-2 pl-8 pr-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
@@ -578,7 +553,7 @@ export function AuditorDashboard() {
                   onChange={(e) => setVillageFilter(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 >
-                  <option value="all">All Villages</option>
+                  <option value="all">{t("filterDistrict")}</option>
                   <option value="Kirmach">Kirmach</option>
                   <option value="Taraori">Taraori</option>
                   <option value="Amin">Amin</option>
@@ -594,11 +569,11 @@ export function AuditorDashboard() {
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 >
-                  <option value="all">All Statuses</option>
-                  <option value="yes">✓ Yes (Adopted)</option>
-                  <option value="no">✕ No (Flagged)</option>
-                  <option value="partial">◐ Partially Done</option>
-                  <option value="pending">⏳ Pending Visit</option>
+                  <option value="all">{t("filterStatus")}</option>
+                  <option value="yes">{t("actionYes")}</option>
+                  <option value="no">{t("actionNo")}</option>
+                  <option value="partial">{t("actionPartial")}</option>
+                  <option value="pending">⏳ {t("statusPending")}</option>
                 </select>
               </div>
 
@@ -607,9 +582,9 @@ export function AuditorDashboard() {
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="w-full h-full border border-[#d5cebf] bg-white py-2 text-[11px] font-bold text-[#b3261e] hover:bg-[#fdf0ef] transition-colors"
+                    className="w-full h-full border border-[#d5cebf] bg-white py-2 text-[11px] font-bold text-[#b3261e] hover:bg-[#fdf0ef] transition-colors cursor-pointer"
                   >
-                    Reset
+                    {t("btnReset")}
                   </button>
                 )}
               </div>
@@ -620,13 +595,13 @@ export function AuditorDashboard() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                   <tr>
-                    <th className="px-3.5 py-2.5">Farm ID</th>
-                    <th className="px-3.5 py-2.5">Farmer Name</th>
-                    <th className="px-3.5 py-2.5">Crop & Land</th>
-                    <th className="px-3.5 py-2.5">Prescribed Irrigation</th>
-                    <th className="px-3.5 py-2.5">Linked Scheme</th>
-                    <th className="px-3.5 py-2.5">1-Click Verification</th>
-                    <th className="px-3.5 py-2.5 text-right">Dossier</th>
+                    <th className="px-3.5 py-2.5">{t("colFarmId")}</th>
+                    <th className="px-3.5 py-2.5">{t("colFarmerName")}</th>
+                    <th className="px-3.5 py-2.5">{t("colCropSoil")}</th>
+                    <th className="px-3.5 py-2.5">{t("colRecommendedIrrigation")}</th>
+                    <th className="px-3.5 py-2.5">{t("colMappedScheme")}</th>
+                    <th className="px-3.5 py-2.5">{t("colAuditAction")}</th>
+                    <th className="px-3.5 py-2.5 text-right">{t("colActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0ece5] bg-white">
@@ -636,59 +611,59 @@ export function AuditorDashboard() {
                         {f.id}
                       </td>
                       <td className="px-3.5 py-3 font-bold text-[#1c1917]">
-                        {f.name}
+                        {translateFarmer(f.name)}
                         <span className="block text-[10px] font-normal text-[#6e6255]">
-                          {f.village}, {f.district}
+                          {translateVillage(f.village)}, {translateDistrict(f.district)}
                         </span>
                       </td>
                       <td className="px-3.5 py-3">
-                        <span className="font-semibold text-[#1c1917]">{f.crop}</span>
-                        <span className="block text-[10px] text-[#6e6255]">{f.landArea} Acres</span>
+                        <span className="font-semibold text-[#1c1917]">{translateCrop(f.crop)}</span>
+                        <span className="block text-[10px] text-[#6e6255]">{translateLand(f.landArea)}</span>
                       </td>
                       <td className="px-3.5 py-3 font-bold text-[#236338]">
-                        {f.recommendedIrrigation}
+                        {translateIrrigation(f.recommendedIrrigation)}
                       </td>
                       <td className="px-3.5 py-3">
-                        <span className="font-medium text-[#1c1917]">{f.scheme}</span>
+                        <span className="font-medium text-[#1c1917]">{translateScheme(f.scheme)}</span>
                       </td>
                       <td className="px-3.5 py-3">
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => handleVerifyAction(f.id, "yes")}
-                            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-all ${
+                            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-all cursor-pointer ${
                               f.adoptionStatus === "yes"
                                 ? "bg-[#236338] text-white border-[#236338]"
                                 : "bg-white text-[#236338] border-[#98cfa7] hover:bg-[#eaf5ee]"
                             }`}
                           >
                             <Check className="h-3 w-3" />
-                            <span>Yes</span>
+                            <span>{t("actionYes")}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleVerifyAction(f.id, "no")}
-                            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-all ${
+                            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-all cursor-pointer ${
                               f.adoptionStatus === "no"
                                 ? "bg-[#b3261e] text-white border-[#b3261e]"
                                 : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
                             }`}
                           >
                             <X className="h-3 w-3" />
-                            <span>No</span>
+                            <span>{t("actionNo")}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleVerifyAction(f.id, "partial")}
-                            className={`flex items-center gap-1 px-2 py-1 text-[11px] font-bold border transition-all ${
+                            className={`flex items-center gap-1 px-2 py-1 text-[11px] font-bold border transition-all cursor-pointer ${
                               f.adoptionStatus === "partial"
                                 ? "bg-[#b87009] text-white border-[#b87009]"
                                 : "bg-white text-[#b87009] border-[#f3cc8a] hover:bg-[#fef6e9]"
                             }`}
                           >
-                            <span>Partial</span>
+                            <span>{t("actionPartial")}</span>
                           </button>
                         </div>
                       </td>
@@ -696,9 +671,9 @@ export function AuditorDashboard() {
                         <button
                           type="button"
                           onClick={() => handleOpenDetailModal(f)}
-                          className="action-link-sm"
+                          className="action-link-sm cursor-pointer"
                         >
-                          <span>Inspect</span>
+                          <span>{t("btnInspectWard")}</span>
                           <ArrowRight className="h-3 w-3" />
                         </button>
                       </td>
@@ -717,10 +692,10 @@ export function AuditorDashboard() {
           <section className="space-y-4">
             <div className="pb-3 border-b border-[#e5e0d8]">
               <h2 className="text-base font-bold text-[#1c1917]">
-                Verified Records & Geotag Audit Register
+                {t("auditorStatVerified")} & {t("gpsPhotoVerifiedBadge")}
               </h2>
               <p className="text-xs text-[#6e6255] mt-0.5">
-                Plots with complete field verifications, GPS coordinates, and auditor sign-off.
+                {t("auditorNotice")}
               </p>
             </div>
 
@@ -728,13 +703,13 @@ export function AuditorDashboard() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
                   <tr>
-                    <th className="px-3.5 py-2.5">Farm ID</th>
-                    <th className="px-3.5 py-2.5">Farmer</th>
-                    <th className="px-3.5 py-2.5">Status</th>
+                    <th className="px-3.5 py-2.5">{t("colFarmId")}</th>
+                    <th className="px-3.5 py-2.5">{t("colFarmerName")}</th>
+                    <th className="px-3.5 py-2.5">{t("colAuditorStatus")}</th>
                     <th className="px-3.5 py-2.5">Auditor</th>
-                    <th className="px-3.5 py-2.5">Verification Date</th>
-                    <th className="px-3.5 py-2.5">Auditor Notes</th>
-                    <th className="px-3.5 py-2.5 text-right">Dossier</th>
+                    <th className="px-3.5 py-2.5">{t("auditModalDate")}</th>
+                    <th className="px-3.5 py-2.5">{t("auditModalAuditorNotes")}</th>
+                    <th className="px-3.5 py-2.5 text-right">{t("colActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f0ece5] bg-white">
@@ -744,34 +719,34 @@ export function AuditorDashboard() {
                         {f.id}
                       </td>
                       <td className="px-3.5 py-3 font-bold text-[#1c1917]">
-                        {f.name}
-                        <span className="block text-[10px] font-normal text-[#6e6255]">{f.village}</span>
+                        {translateFarmer(f.name)}
+                        <span className="block text-[10px] font-normal text-[#6e6255]">{translateVillage(f.village)}</span>
                       </td>
                       <td className="px-3.5 py-3">
                         {f.adoptionStatus === "yes" ? (
-                          <span className="font-bold text-[#236338]">✓ Adopted</span>
+                          <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
                         ) : f.adoptionStatus === "partial" ? (
-                          <span className="font-bold text-[#b87009]">⚠ Partial</span>
+                          <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
                         ) : (
-                          <span className="font-bold text-[#b3261e]">✗ Flagged</span>
+                          <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
                         )}
                       </td>
                       <td className="px-3.5 py-3 text-[#574d42]">
-                        {f.verifiedBy}
+                        {translateFarmer(f.verifiedBy)}
                       </td>
                       <td className="px-3.5 py-3 text-[#6e6255]">
                         {f.auditDate}
                       </td>
                       <td className="px-3.5 py-3 text-[#574d42] max-w-xs truncate">
-                        {f.auditorNotes || "No notes logged."}
+                        {f.auditorNotes || "—"}
                       </td>
                       <td className="px-3.5 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleOpenDetailModal(f)}
-                          className="action-link-sm"
+                          className="action-link-sm cursor-pointer"
                         >
-                          <span>View</span>
+                          <span>{t("btnViewDetails")}</span>
                           <ArrowRight className="h-3 w-3" />
                         </button>
                       </td>
@@ -790,37 +765,37 @@ export function AuditorDashboard() {
           <section className="space-y-4">
             <div className="pb-3 border-b border-[#e5e0d8]">
               <h2 className="text-base font-bold text-[#1c1917]">
-                Field Inspection Activity Log
+                {t("drawerTabAuditHistory")}
               </h2>
               <p className="text-xs text-[#6e6255] mt-0.5">
-                Chronological log of all field audits, GPS pings, and status updates.
+                {t("auditorSyncNotice")}
               </p>
             </div>
 
             <div className="divide-y divide-[#e5e0d8] border border-[#e5e0d8] bg-white text-xs">
               <div className="p-4 flex items-start justify-between">
                 <div>
-                  <div className="font-bold text-[#1c1917]">FARM-1024 (Balwinder Singh) · Kirmach Village</div>
+                  <div className="font-bold text-[#1c1917]">FARM-1024 ({translateFarmer("Balwinder Singh")}) · {translateVillage("Kirmach")}</div>
                   <p className="text-[#574d42] mt-0.5">Drip laterals installed across 4.5 acres. Filter unit cleaned. 42% reduction in pump run hours.</p>
-                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.9821° N, Long 76.8124° E · Er. Rajesh Verma</span>
+                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.9821° N, Long 76.8124° E · {translateFarmer("Er. Rajesh Verma")}</span>
                 </div>
-                <span className="font-bold text-[#236338]">✓ Verified</span>
+                <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
               </div>
               <div className="p-4 flex items-start justify-between">
                 <div>
-                  <div className="font-bold text-[#1c1917]">FARM-1025 (Rameshwar Dhull) · Kirmach Village</div>
+                  <div className="font-bold text-[#1c1917]">FARM-1025 ({translateFarmer("Rameshwar Dhull")}) · {translateVillage("Kirmach")}</div>
                   <p className="text-[#574d42] mt-0.5">Pond excavated and drip pipes delivered. Connecting pump valve pending from supplier.</p>
-                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.9845° N, Long 76.8156° E · Er. Rajesh Verma</span>
+                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.9845° N, Long 76.8156° E · {translateFarmer("Er. Rajesh Verma")}</span>
                 </div>
-                <span className="font-bold text-[#b87009]">⚠ Partial</span>
+                <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
               </div>
               <div className="p-4 flex items-start justify-between">
                 <div>
-                  <div className="font-bold text-[#1c1917]">FARM-1026 (Kuldeep Malik) · Taraori Village</div>
+                  <div className="font-bold text-[#1c1917]">FARM-1026 ({translateFarmer("Kuldeep Malik")}) · {translateVillage("Taraori")}</div>
                   <p className="text-[#574d42] mt-0.5">Received equipment subsidy voucher but still running continuous diesel flood pump. Notice issued.</p>
-                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.8032° N, Long 76.9241° E · Er. Rajesh Verma</span>
+                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.8032° N, Long 76.9241° E · {translateFarmer("Er. Rajesh Verma")}</span>
                 </div>
-                <span className="font-bold text-[#b3261e]">✗ Notice Issued</span>
+                <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
               </div>
             </div>
           </section>
@@ -837,87 +812,87 @@ export function AuditorDashboard() {
             <div className="flex items-center justify-between pb-2.5 border-b border-[#e5e0d8]">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#6e6255]">
-                  Geotagged Field Audit Dossier
+                  {t("auditModalTitle")}
                 </span>
                 <h3 className="text-sm font-bold text-[#1c1917]">
-                  {selectedFarmer.name} ({selectedFarmer.id})
+                  {translateFarmer(selectedFarmer.name)} ({selectedFarmer.id})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedFarmer(null)}
-                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917]"
+                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
               >
-                Close [✕]
+                {t("btnClose")} [✕]
               </button>
             </div>
 
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-2 gap-2 p-2.5 border border-[#e5e0d8] bg-[#faf8f5]">
-                <div><span className="text-[#6e6255]">Village:</span> <strong className="text-[#1c1917] ml-1">{selectedFarmer.village}</strong></div>
-                <div><span className="text-[#6e6255]">Crop & Land:</span> <strong className="text-[#1c1917] ml-1">{selectedFarmer.crop} ({selectedFarmer.landArea} Ac)</strong></div>
-                <div><span className="text-[#6e6255]">Prescribed:</span> <strong className="text-[#236338] ml-1">{selectedFarmer.recommendedIrrigation}</strong></div>
-                <div><span className="text-[#6e6255]">Scheme:</span> <strong className="text-[#1c1917] ml-1">{selectedFarmer.scheme}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colDistrict")}:</span> <strong className="text-[#1c1917] ml-1">{translateVillage(selectedFarmer.village)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colCropSoil")}:</span> <strong className="text-[#1c1917] ml-1">{translateCrop(selectedFarmer.crop)} ({translateLand(selectedFarmer.landArea)})</strong></div>
+                <div><span className="text-[#6e6255]">{t("colRecommendedIrrigation")}:</span> <strong className="text-[#236338] ml-1">{translateIrrigation(selectedFarmer.recommendedIrrigation)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colMappedScheme")}:</span> <strong className="text-[#1c1917] ml-1">{translateScheme(selectedFarmer.scheme)}</strong></div>
               </div>
 
               <div className="p-2.5 border border-[#98cfa7] bg-[#eaf5ee] text-[11px] text-[#236338] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Camera className="h-4 w-4 text-[#236338]" />
-                  <span>GPS Geotag: Lat {selectedFarmer.lat || "29.9821"}° N, Long {selectedFarmer.lng || "76.8124"}° E</span>
+                  <span>{t("auditModalGeoProof")}: Lat {selectedFarmer.lat || "29.9821"}° N, Long {selectedFarmer.lng || "76.8124"}° E</span>
                 </div>
-                <span className="font-bold">● Validated</span>
+                <span className="font-bold">● {t("auditModalGeoProofVerified")}</span>
               </div>
 
               <div>
                 <label className="block font-bold text-[#1c1917] mb-1">
-                  Adoption Status Decision:
+                  {t("auditModalAdoptionStatus")}:
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setModalAdoption("yes")}
-                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors ${
+                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors cursor-pointer ${
                       modalAdoption === "yes"
                         ? "bg-[#236338] text-white border-[#236338]"
                         : "bg-white text-[#236338] border-[#98cfa7] hover:bg-[#eaf5ee]"
                     }`}
                   >
-                    ✓ Yes (Adopted)
+                    {t("actionYes")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalAdoption("partial")}
-                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors ${
+                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors cursor-pointer ${
                       modalAdoption === "partial"
                         ? "bg-[#b87009] text-white border-[#b87009]"
                         : "bg-white text-[#b87009] border-[#f3cc8a] hover:bg-[#fef6e9]"
                     }`}
                   >
-                    ◐ Partial
+                    {t("actionPartial")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalAdoption("no")}
-                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors ${
+                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors cursor-pointer ${
                       modalAdoption === "no"
                         ? "bg-[#b3261e] text-white border-[#b3261e]"
                         : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
                     }`}
                   >
-                    ✕ Non-Compliant
+                    {t("actionNo")}
                   </button>
                 </div>
               </div>
 
               <div>
                 <label className="block font-bold text-[#1c1917] mb-1">
-                  Auditor Field Observations & Notes:
+                  {t("auditModalAuditorNotes")}:
                 </label>
                 <textarea
                   rows={3}
                   value={modalNotes}
                   onChange={(e) => setModalNotes(e.target.value)}
-                  placeholder="Enter on-site verification notes, flow rate, pressure readings..."
+                  placeholder="Enter on-site verification notes..."
                   className="w-full border border-[#d5cebf] bg-white p-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 />
               </div>
@@ -927,16 +902,16 @@ export function AuditorDashboard() {
               <button
                 type="button"
                 onClick={() => setSelectedFarmer(null)}
-                className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors"
+                className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors cursor-pointer"
               >
-                Cancel
+                {t("btnCancel")}
               </button>
               <button
                 type="button"
                 onClick={handleSaveModalRecord}
-                className="h-7 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold transition-colors"
+                className="h-7 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
               >
-                Save Audit Record
+                {t("btnSave")}
               </button>
             </div>
           </div>
