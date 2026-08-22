@@ -5,9 +5,10 @@ const { classifyGroundwater } = require('./groundwaterClassifier');
 const { classifyRainfall } = require('./rainfallClassifier');
 const { scorePractice } = require('./practiceScorer');
 const { translateReport } = require('./reportTranslator');
+const { mapSchemes } = require('../services/schemeMappingEngine');
 
 async function evaluateRecommendation(context) {
-  const { village, cropName, currentPracticeName, groundwater, weather, soil } = context;
+  const { village, cropName, currentPracticeName, groundwater, weather, soil, infrastructure } = context;
 
   // 1. Resolve Crop Record
   const cropStr = (cropName || 'Rice').toLowerCase();
@@ -59,6 +60,15 @@ async function evaluateRecommendation(context) {
       },
       criticalStages: crop.criticalIrrigationStages
     };
+
+    report.schemes = mapSchemes({
+      recommendedPractice: report.recommendedPractice,
+      crop: report.crop,
+      currentPractice: currentPractice,
+      groundwaterCategory: 'NORMAL',
+      infrastructure
+    });
+
     report.multilingualReport = translateReport(report);
     return report;
   }
@@ -100,6 +110,15 @@ async function evaluateRecommendation(context) {
       },
       criticalStages: crop.criticalIrrigationStages
     };
+
+    report.schemes = mapSchemes({
+      recommendedPractice: report.recommendedPractice,
+      crop: report.crop,
+      currentPractice: currentPractice,
+      groundwaterCategory: gwClass.category,
+      infrastructure
+    });
+
     report.multilingualReport = translateReport(report);
     return report;
   }
@@ -155,6 +174,14 @@ async function evaluateRecommendation(context) {
     },
     criticalStages: crop.criticalIrrigationStages
   };
+
+  report.schemes = mapSchemes({
+    recommendedPractice: report.recommendedPractice,
+    crop: report.crop,
+    currentPractice: currentPractice,
+    groundwaterCategory: gwClass.category,
+    infrastructure
+  });
 
   report.multilingualReport = translateReport(report);
   return report;

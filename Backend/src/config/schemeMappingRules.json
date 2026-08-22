@@ -1,0 +1,33 @@
+{
+  "weights": {
+    "intervention_match": 35,
+    "crop_match": 20,
+    "groundwater_context_match": 20,
+    "current_practice_match": 15,
+    "infrastructure_match": 10
+  },
+  "thresholds": {
+    "minimum_relevance_score": 40,
+    "priority_high": 75,
+    "priority_medium": 55
+  },
+  "critical_groundwater_policy": {
+    "suppress_solar_pump_on_critical_gw": true,
+    "allowed_solar_pump_if_micro_irrigation_adopted": true,
+    "warning_message": "Solar pumps (PM-KUSUM-B) are deprioritized in CRITICAL groundwater zones unless water demand is controlled via micro-irrigation."
+  },
+  "horticulture_crop_types": [
+    "vegetable",
+    "vegetables",
+    "fruit",
+    "fruits",
+    "potato",
+    "summer vegetables",
+    "horticulture",
+    "chilli",
+    "onion",
+    "tomato",
+    "flower",
+    "spices"
+  ]
+}

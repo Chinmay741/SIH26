@@ -1,4 +1,5 @@
 import villagesMaster from "../../../Backend/src/data/villages.json";
+import schemesConfig from "../../../Backend/src/data/schemes.json";
 
 const BASE_URL = "http://localhost:3000/api";
 
@@ -118,6 +119,109 @@ export async function fetchIrrigationMethods() {
   }
 }
 
+// Helper to map schemes in fallback mode
+function getFallbackMappedSchemes(recName, cropName, gwCategory) {
+  const isHorticulture = ["vegetable", "fruit", "potato", "summer vegetables"].some(h => cropName.toLowerCase().includes(h));
+  const mapped = [];
+
+  // PMKSY PDMC
+  mapped.push({
+    scheme_id: "PMKSY_PDMC",
+    scheme_name: "PMKSY - Per Drop More Crop",
+    relevance_score: 90,
+    priority: "HIGH",
+    why_relevant: `Provides 55%-85% subsidy for adopting ${recName} under Central PMKSY Per Drop More Crop.`,
+    recommended_intervention: recName,
+    eligibility_status: "potentially_eligible",
+    conditions_to_check: ["Verify land ownership / lease documents", "Check PMKSY portal opening dates"],
+    multilingual: {
+      en: {
+        why_relevant: `Provides 55%-85% subsidy for adopting ${recName} under Central PMKSY Per Drop More Crop.`,
+        conditions_to_check: ["Verify land ownership / lease documents", "Check PMKSY portal opening dates"]
+      },
+      hi: {
+        why_relevant: `केंद्रीय पीएमकेएसवाई (प्रति बूंद अधिक फसल) के तहत ${recName} अपनाने पर 55%-85% तक सब्सिडी प्रदान करता है।`,
+        conditions_to_check: ["भूमि स्वामित्व या लीज दस्तावेज सत्यापित करें", "पीएमकेएसवाई पोर्टल पर आवेदन तिथि की जांच करें"]
+      },
+      hr: {
+        why_relevant: `केंद्र सरकार की पीएमकेएसवाई योजना तहत ${recName} लेवण पै 55%-85% सब्सिडी मिलागी।`,
+        conditions_to_check: ["जमीन के कागज अर रजिस्ट्री की जांच करो", "पीएमकेएसवाई पोर्टल पै फॉर्म भरन की तारीख जांचो"]
+      }
+    },
+    official_source: {
+      organization: "PMKSY / Government of India",
+      url: "https://pmksy.mowr.gov.in/",
+      last_verified: "2026-08-22"
+    }
+  });
+
+  // HARYANA MICADA
+  mapped.push({
+    scheme_id: "HARYANA_MICRO_IRRIGATION",
+    scheme_name: "Haryana Micro Irrigation Programme / MICADA",
+    relevance_score: 88,
+    priority: "HIGH",
+    why_relevant: `Provides up to 85% state government subsidy through Haryana MICADA for ${recName}.`,
+    recommended_intervention: recName,
+    eligibility_status: "potentially_eligible",
+    conditions_to_check: ["Apply on official MICADA Haryana Portal", "Requires Parivar Pehchan Patra (PPP) ID"],
+    multilingual: {
+      en: {
+        why_relevant: `Provides up to 85% state government subsidy through Haryana MICADA for ${recName}.`,
+        conditions_to_check: ["Apply on official MICADA Haryana Portal", "Requires Parivar Pehchan Patra (PPP) ID"]
+      },
+      hi: {
+        why_relevant: `हरियाणा मीकाडा (MICADA) के माध्यम से ${recName} पर 85% तक राज्य स्तरीय सब्सिडी प्रदान करता है।`,
+        conditions_to_check: ["आधिकारिक मीकाडा हरियाणा पोर्टल पर आवेदन करें", "परिवार पहचान पत्र (PPP ID) अनिवार्य है"]
+      },
+      hr: {
+        why_relevant: `हरियाणा मीकाडा (MICADA) द्वारा ${recName} की मशीन पै 85% सरकारी छूट मिलागी।`,
+        conditions_to_check: ["मीकाडा हरियाणा पोर्टल पै फॉर्म भरो", "परिवार पहचान पत्र (फैमिली आईडी) होना जरूरी सै"]
+      }
+    },
+    official_source: {
+      organization: "MICADA / Government of Haryana",
+      url: "https://micada.haryana.gov.in/",
+      last_verified: "2026-08-22"
+    }
+  });
+
+  // MIDH (Horticulture)
+  if (isHorticulture) {
+    mapped.push({
+      scheme_id: "MIDH",
+      scheme_name: "Mission for Integrated Development of Horticulture",
+      relevance_score: 82,
+      priority: "HIGH",
+      why_relevant: `Supports high-value horticulture crops (${cropName}) with specialized micro-irrigation assistance.`,
+      recommended_intervention: recName,
+      eligibility_status: "potentially_eligible",
+      conditions_to_check: ["Check Horticulture Department guidelines", "Verify crop area registration"],
+      multilingual: {
+        en: {
+          why_relevant: `Supports high-value horticulture crops (${cropName}) with specialized micro-irrigation assistance.`,
+          conditions_to_check: ["Check Horticulture Department guidelines", "Verify crop area registration"]
+        },
+        hi: {
+          why_relevant: `उद्यानिकी फसलों (${cropName}) के लिए एकीकृत उद्यानिकी विकास मिशन (MIDH) के तहत विशेष सब्सिडी सहायता प्रदान करता है।`,
+          conditions_to_check: ["उद्यानिकी विभाग के दिशा-निर्देशों की जांच करें", "फसल रकबा पंजीकरण सत्यापित करें"]
+        },
+        hr: {
+          why_relevant: `बागवानी अर सब्जियों (${cropName}) की खेती खात्तर राष्ट्रीय बागवानी मिशन (MIDH) तहत खास छूट मिलागी।`,
+          conditions_to_check: ["बागवानी विभाग की शर्तें देखो", "खेत के रकबे का रजिस्ट्रेशन कराओ"]
+        }
+      },
+      official_source: {
+        organization: "Department of Horticulture, Haryana",
+        url: "https://hortharyana.gov.in/",
+        last_verified: "2026-08-22"
+      }
+    });
+  }
+
+  return mapped;
+}
+
 // Client-side recommendation calculation fallback matching recommendationEngine.js format
 export async function getRecommendation(payload) {
   try {
@@ -141,6 +245,9 @@ export async function getRecommendation(payload) {
     } else if (cropObj.name.includes("Bajra") || cropObj.name.includes("Mustard") || cropObj.name.includes("Moong")) {
       recommendedName = "Sprinkler Irrigation (फव्वारा सिंचाई)";
     }
+
+    const recClean = recommendedName.split("(")[0].trim();
+    const fallbackSchemes = getFallbackMappedSchemes(recClean, cropObj.name, cropObj.priority === "Very High" ? "CRITICAL" : "HIGH");
 
     return {
       status: "SUCCESS",
@@ -186,6 +293,7 @@ export async function getRecommendation(payload) {
           { stage: "STAGE_3", name: "Flowering & Grain Filling", guidance: "Avoid soil drying during flowering." },
           { stage: "STAGE_4", name: "Ripening", guidance: "Stop irrigation 10 days before harvest." }
         ],
+        schemes: fallbackSchemes,
         multilingualReport: {
           en: {
             title: `CGWB Groundwater Advisory — ${vilRecord.villageName}, ${vilRecord.district}`,

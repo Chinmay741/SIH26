@@ -25,7 +25,9 @@ import {
   CloudRain,
   Cpu,
   Thermometer,
-  ArrowDownRight
+  ArrowDownRight,
+  Landmark,
+  Check
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { fetchDistricts, fetchVillages, fetchSeasons, fetchCrops, fetchIrrigationMethods, getRecommendation } from "../../lib/api";
@@ -123,9 +125,7 @@ export function AreaLookupPanel() {
         else setSelectedCropId("");
       } catch (err) {
         console.error("Failed to fetch crops:", err);
-      } finally {
-        setLoadingCrops(false);
-      }
+      } font-medium
     }
 
     loadSeasonCrops();
@@ -172,6 +172,7 @@ export function AreaLookupPanel() {
 
   const dict = REPORT_DICTIONARY[activeLang] || REPORT_DICTIONARY.en;
   const currentTranslation = report?.multilingualReport?.[activeLang] || report?.multilingualReport?.en || null;
+  const mappedSchemes = report?.schemes || [];
 
   return (
     <div className="w-full text-left space-y-6">
@@ -180,7 +181,7 @@ export function AreaLookupPanel() {
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border-2 border-[#d8c8af] shadow-2xs print:hidden">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-[#2d7a46]" />
-          <span className="text-sm font-extrabold text-[#2e1f10]">Haryana Groundwater Decision Advisory Engine</span>
+          <span className="text-sm font-extrabold text-[#2e1f10]">{dict.engineTitle}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -238,16 +239,16 @@ export function AreaLookupPanel() {
             <div className="border-b border-[#ede3d4] pb-4">
               <div className="flex items-center gap-2 text-base font-extrabold text-[#2e1f10]">
                 <MapPin className="h-5 w-5 text-[#2d7a46]" />
-                <span>Farm Selection Form</span>
+                <span>{dict.farmParametersTitle}</span>
               </div>
-              <p className="text-xs text-[#63503e] mt-1 font-medium">Select location, season, crop & current practice</p>
+              <p className="text-xs text-[#63503e] mt-1 font-medium">{dict.farmParametersSub}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               
               {/* 1. District */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">1. Select District</label>
+                <label className="block text-xs font-bold text-[#2e1f10]">{dict.selectDistrictLabel}</label>
                 <select
                   value={selectedDistrictId}
                   onChange={(e) => setSelectedDistrictId(e.target.value)}
@@ -263,7 +264,7 @@ export function AreaLookupPanel() {
               {/* 2. Village */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-[#2e1f10]">
-                  2. Select Village {loadingVillages && "..."}
+                  {dict.selectVillageLabel} {loadingVillages && "..."}
                 </label>
                 <select
                   value={selectedVillageId}
@@ -279,7 +280,7 @@ export function AreaLookupPanel() {
 
               {/* 3. Season */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">3. Agricultural Season</label>
+                <label className="block text-xs font-bold text-[#2e1f10]">{dict.selectSeasonLabel}</label>
                 <select
                   value={selectedSeasonId}
                   onChange={(e) => setSelectedSeasonId(e.target.value)}
@@ -295,7 +296,7 @@ export function AreaLookupPanel() {
               {/* 4. Target Crop */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-[#2e1f10]">
-                  4. Target Crop {loadingCrops && "..."}
+                  {dict.selectCropLabel} {loadingCrops && "..."}
                 </label>
                 <select
                   value={selectedCropId}
@@ -311,7 +312,7 @@ export function AreaLookupPanel() {
 
               {/* 5. Current Irrigation Method */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">5. Current Irrigation Method</label>
+                <label className="block text-xs font-bold text-[#2e1f10]">{dict.selectMethodLabel}</label>
                 <select
                   value={selectedMethodId}
                   onChange={(e) => setSelectedMethodId(e.target.value)}
@@ -332,12 +333,12 @@ export function AreaLookupPanel() {
                 {loadingRecommendation ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>Resolving Engine...</span>
+                    <span>{dict.resolvingEngineBtn}</span>
                   </>
                 ) : (
                   <>
                     <Droplets className="h-5 w-5" />
-                    <span>Generate Decision Report</span>
+                    <span>{dict.generateReportBtn}</span>
                   </>
                 )}
               </Button>
@@ -414,7 +415,6 @@ export function AreaLookupPanel() {
 
               {/* STATS GRID WITH DYNAMIC DICTIONARY */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
                 <div className="rounded-2xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-4 text-left">
                   <div className="flex items-center gap-1.5 text-[#236338] font-bold text-xs uppercase mb-1">
                     <Droplets className="h-4 w-4" />
@@ -466,7 +466,6 @@ export function AreaLookupPanel() {
                     {dict.confidenceSub}
                   </p>
                 </div>
-
               </div>
 
               {/* 1. EXPLICIT GROUNDWATER ANALYSIS SECTION */}
@@ -509,7 +508,7 @@ export function AreaLookupPanel() {
                       <span>{dict.extractionTrendLabel}</span>
                     </div>
                     <div className="text-2xl font-black text-[#b3261e]">
-                      {report.diagnostics?.groundwaterTrend || "DECLINING"}
+                      {dict.statusDeclining}
                     </div>
                     <p className="text-[#63503e] font-semibold text-[11px]">{dict.overExploitedSub}</p>
                   </div>
@@ -520,7 +519,7 @@ export function AreaLookupPanel() {
                       <span>{dict.aquiferRiskLabel}</span>
                     </div>
                     <div className="text-2xl font-black text-[#2e1f10]">
-                      {report.diagnostics?.groundwaterCategory || "CRITICAL"}
+                      {dict.statusCritical}
                     </div>
                     <p className="text-[#63503e] font-semibold text-[11px]">{dict.thresholdSub}</p>
                   </div>
@@ -595,6 +594,94 @@ export function AreaLookupPanel() {
                   </div>
                 </div>
               </div>
+
+              {/* 3. SCHEME MAPPING ENGINE CARD SECTION WITH FULL MULTILINGUAL TRANSLATION */}
+              {mappedSchemes.length > 0 && (
+                <div className="rounded-3xl border-2 border-[#b87009] bg-[#fef6e9] p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#f3cc8a] pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b87009] text-white">
+                        <Landmark className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-black text-base text-[#2e1f10]">
+                          {dict.schemesSectionTitle}
+                        </h3>
+                        <p className="text-xs text-[#b87009] font-bold">
+                          {dict.schemesSectionSub}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="text-[10px] font-extrabold bg-[#b87009] text-white px-3 py-1 rounded-full uppercase tracking-wider">
+                      {dict.mappedSchemesBadge.replace('{count}', mappedSchemes.length)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    {mappedSchemes.map((scheme) => {
+                      const schemeLang = scheme.multilingual?.[activeLang] || scheme.multilingual?.en || null;
+                      const whyRelevant = schemeLang?.why_relevant || scheme.why_relevant;
+                      const conditions = schemeLang?.conditions_to_check || scheme.conditions_to_check || [];
+
+                      return (
+                        <div key={scheme.scheme_id} className="rounded-2xl bg-white p-5 border border-[#f3cc8a] space-y-3 shadow-2xs flex flex-col justify-between">
+                          <div className="space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="font-extrabold text-sm text-[#2e1f10]">
+                                {scheme.scheme_name}
+                              </h4>
+                              <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full shrink-0 ${
+                                scheme.priority === 'HIGH' ? 'bg-[#2d7a46] text-white' : 'bg-[#154c79] text-white'
+                              }`}>
+                                {dict.relevanceScoreLabel}: {scheme.relevance_score}%
+                              </span>
+                            </div>
+
+                            <p className="text-[#63503e] text-xs leading-relaxed font-medium">
+                              {whyRelevant}
+                            </p>
+
+                            <div className="rounded-xl bg-[#fdfbf7] p-2.5 border border-[#ede3d4] flex items-center justify-between text-[11px] font-bold">
+                              <span className="text-[#63503e]">{dict.recommendedInterventionLabel}:</span>
+                              <span className="text-[#2d7a46]">{scheme.recommended_intervention}</span>
+                            </div>
+
+                            {conditions.length > 0 && (
+                              <div className="space-y-1 pt-1">
+                                <span className="text-[10px] font-extrabold text-[#63503e] uppercase tracking-wider block">
+                                  {dict.conditionsTitle}:
+                                </span>
+                                {conditions.map((cond, idx) => (
+                                  <div key={idx} className="flex items-center gap-1.5 text-[11px] text-[#63503e]">
+                                    <Check className="h-3 w-3 text-[#2d7a46] shrink-0" />
+                                    <span>{cond}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="pt-2 border-t border-[#ede3d4] flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-[#63503e]">
+                              {scheme.official_source?.organization}
+                            </span>
+                            <a
+                              href={scheme.official_source?.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-extrabold text-[#2d7a46] hover:underline"
+                            >
+                              <span>{dict.officialPortalBtn}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* DETAILED EXPLANATION OF CROP WATER GROWTH STAGES */}
               <div className="rounded-3xl border-2 border-[#d8c8af] bg-white p-6 shadow-2xs space-y-4">
@@ -763,7 +850,7 @@ export function AreaLookupPanel() {
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold px-4 py-2.5 text-xs shadow-2xs transition-colors shrink-0 print:hidden"
                 >
                   <span>{dict.micadaBtn}</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
 

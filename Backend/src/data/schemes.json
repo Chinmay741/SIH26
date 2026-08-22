@@ -1,0 +1,265 @@
+{
+  "metadata": {
+    "name": "Haryana Irrigation Scheme Configuration",
+    "version": "1.0.0",
+    "state": "Haryana",
+    "purpose": "Map irrigation recommendations to potentially relevant government schemes and subsidies.",
+    "last_verified": "2026-08-22",
+    "verification_note": "Scheme availability, eligibility, subsidy rates and application conditions must be verified against the current official source before presenting them as confirmed benefits."
+  },
+  "schemes": [
+    {
+      "scheme_id": "PMKSY_PDMC",
+      "name": "PMKSY - Per Drop More Crop",
+      "level": "central",
+      "department": "Ministry of Agriculture and Farmers Welfare",
+      "state": "Haryana",
+      "description": "Promotes water-use efficiency through micro-irrigation and supports adoption of water-efficient irrigation practices.",
+      "interventions": [
+        "drip_irrigation",
+        "sprinkler_irrigation",
+        "micro_sprinkler",
+        "other_approved_micro_irrigation"
+      ],
+      "best_for": [
+        "water_stressed_areas",
+        "groundwater_stressed_areas",
+        "farmers_using_flood_irrigation",
+        "farmers_using_traditional_irrigation"
+      ],
+      "crop_relevance": [
+        "sugarcane",
+        "cotton",
+        "vegetables",
+        "fruits",
+        "horticulture",
+        "paddy",
+        "rice",
+        "wheat",
+        "other_crops_where_micro_irrigation_is_appropriate"
+      ],
+      "preferred_current_practices": [
+        "flood",
+        "furrow",
+        "traditional_surface_irrigation"
+      ],
+      "recommended_practices": [
+        "drip_irrigation",
+        "sprinkler_irrigation",
+        "micro_irrigation",
+        "underground_pipeline"
+      ],
+      "groundwater_priority": [
+        "HIGH",
+        "CRITICAL"
+      ],
+      "mapping_priority": 1,
+      "eligibility_status": "check_current_rules",
+      "official_source": {
+        "organization": "PMKSY / Government of India",
+        "url": "https://pmksy.mowr.gov.in/"
+      }
+    },
+    {
+      "scheme_id": "PM_KUSUM_B",
+      "name": "PM-KUSUM Component B",
+      "level": "central",
+      "department": "Ministry of New and Renewable Energy",
+      "state": "Haryana",
+      "description": "Supports standalone solar agricultural pumps for irrigation.",
+      "interventions": [
+        "solar_agricultural_pump",
+        "solar_water_pumping"
+      ],
+      "best_for": [
+        "farmers_requiring_irrigation_pumping",
+        "areas_without_suitable_grid_power",
+        "agricultural_pumping"
+      ],
+      "important_conditions": [
+        "check_current_haryana_eligibility",
+        "check_existing_electric_connection_status",
+        "check_required_irrigation_infrastructure",
+        "check_micro_irrigation_or_UGPL_requirement_where_applicable"
+      ],
+      "groundwater_priority": [
+        "LOW",
+        "MEDIUM"
+      ],
+      "warning": "Solar pumping should not automatically be recommended in HIGH or CRITICAL groundwater-stress areas because cheaper pumping can increase groundwater extraction if irrigation demand is not controlled.",
+      "mapping_priority": 2,
+      "eligibility_status": "check_current_rules",
+      "official_source": {
+        "organization": "HAREDA / Government of Haryana",
+        "url": "https://hareda.gov.in/solar-water-pumping-programme/"
+      }
+    },
+    {
+      "scheme_id": "PM_KUSUM_C",
+      "name": "PM-KUSUM Component C",
+      "level": "central",
+      "department": "Ministry of New and Renewable Energy",
+      "state": "Haryana",
+      "description": "Supports solarisation of grid-connected agricultural pumps and agricultural feeders.",
+      "interventions": [
+        "grid_connected_pump_solarisation",
+        "feeder_solarisation"
+      ],
+      "best_for": [
+        "farmers_with_grid_connected_agricultural_pumps"
+      ],
+      "groundwater_priority": [
+        "LOW",
+        "MEDIUM"
+      ],
+      "mapping_priority": 4,
+      "eligibility_status": "check_current_rules",
+      "official_source": {
+        "organization": "PM-KUSUM / Government of India",
+        "url": "https://pmkusum.mnre.gov.in/"
+      }
+    },
+    {
+      "scheme_id": "MIDH",
+      "name": "Mission for Integrated Development of Horticulture",
+      "level": "central",
+      "department": "Ministry of Agriculture and Farmers Welfare",
+      "state": "Haryana",
+      "description": "Supports development of horticulture and related infrastructure. Micro-irrigation assistance may apply according to applicable guidelines and convergence rules.",
+      "crop_categories": [
+        "fruits",
+        "vegetables",
+        "flowers",
+        "spices",
+        "plantation_crops",
+        "other_horticultural_crops"
+      ],
+      "crop_relevance": [
+        "vegetables",
+        "fruits",
+        "fruit crops",
+        "summer vegetables",
+        "potato",
+        "horticulture"
+      ],
+      "preferred_current_practices": [
+        "flood",
+        "furrow",
+        "traditional_surface_irrigation"
+      ],
+      "recommended_practices": [
+        "drip_irrigation",
+        "sprinkler_irrigation",
+        "micro_irrigation"
+      ],
+      "interventions": [
+        "drip_irrigation",
+        "micro_irrigation",
+        "horticulture_irrigation_infrastructure"
+      ],
+      "best_for": [
+        "horticulture_farmers",
+        "fruit_crops",
+        "vegetable_crops",
+        "high_value_crops"
+      ],
+      "groundwater_priority": [
+        "MEDIUM",
+        "HIGH",
+        "CRITICAL"
+      ],
+      "mapping_priority": 3,
+      "eligibility_status": "check_current_rules",
+      "official_source": {
+        "organization": "Department of Horticulture, Haryana",
+        "url": "https://hortharyana.gov.in/"
+      }
+    },
+    {
+      "scheme_id": "HARYANA_MICRO_IRRIGATION",
+      "name": "Haryana Micro Irrigation Programme / MICADA",
+      "level": "state",
+      "department": "Micro Irrigation and Command Area Development Authority",
+      "state": "Haryana",
+      "description": "Haryana's micro-irrigation programme supporting adoption of water-efficient irrigation and associated infrastructure.",
+      "interventions": [
+        "drip_irrigation",
+        "sprinkler_irrigation",
+        "mini_sprinkler",
+        "portable_sprinkler",
+        "on_farm_water_tank",
+        "micro_irrigation_infrastructure",
+        "underground_pipeline"
+      ],
+      "best_for": [
+        "groundwater_stressed_areas",
+        "farmers_using_flood_irrigation",
+        "farmers_using_traditional_irrigation",
+        "water_efficient_irrigation_adoption"
+      ],
+      "crop_relevance": [
+        "sugarcane",
+        "cotton",
+        "paddy",
+        "rice",
+        "wheat",
+        "mustard",
+        "bajra",
+        "maize",
+        "vegetables",
+        "potato",
+        "moong"
+      ],
+      "preferred_current_practices": [
+        "flood",
+        "furrow",
+        "traditional_surface_irrigation"
+      ],
+      "recommended_practices": [
+        "drip_irrigation",
+        "sprinkler_irrigation",
+        "micro_irrigation",
+        "underground_pipeline"
+      ],
+      "groundwater_priority": [
+        "HIGH",
+        "CRITICAL"
+      ],
+      "mapping_priority": 1,
+      "eligibility_status": "check_current_rules",
+      "official_source": {
+        "organization": "MICADA / Government of Haryana",
+        "url": "https://micada.haryana.gov.in/"
+      }
+    },
+    {
+      "scheme_id": "PMKSY_HKKP",
+      "name": "PMKSY - Har Khet Ko Pani",
+      "level": "central",
+      "department": "Government of India",
+      "state": "Haryana",
+      "description": "Focuses on improving irrigation infrastructure and access to water for agricultural land.",
+      "interventions": [
+        "irrigation_infrastructure",
+        "water_distribution",
+        "irrigation_access",
+        "water_source_development"
+      ],
+      "best_for": [
+        "areas_with_irrigation_infrastructure_gaps",
+        "irrigation_access_projects",
+        "water_distribution_infrastructure"
+      ],
+      "groundwater_priority": [
+        "LOW",
+        "MEDIUM"
+      ],
+      "mapping_priority": 5,
+      "eligibility_status": "check_current_rules",
+      "official_source": {
+        "organization": "PMKSY / Government of India",
+        "url": "https://pmksy.mowr.gov.in/"
+      }
+    }
+  ]
+}

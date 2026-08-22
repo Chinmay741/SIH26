@@ -1,5 +1,22 @@
 export const REPORT_DICTIONARY = {
   en: {
+    // Banner & Header
+    engineVersion: "Groundwater Decision Engine v1.0",
+    engineTitle: "Haryana Irrigation Advisory Engine",
+    engineSub: "ML Model Groundwater Predictions + Open-Meteo Satellite Weather + Scheme Mapping Engine",
+    
+    // Left Form Labels
+    farmParametersTitle: "Farm Selection Form",
+    farmParametersSub: "Select location, crop & current practice",
+    selectDistrictLabel: "1. Select District",
+    selectVillageLabel: "2. Select Village",
+    selectSeasonLabel: "3. Agricultural Season",
+    selectCropLabel: "4. Target Crop",
+    selectMethodLabel: "5. Current Irrigation Method",
+    generateReportBtn: "Generate Decision Report",
+    resolvingEngineBtn: "Resolving Engine...",
+
+    // Report Header & Badges
     officialTitle: "JalDrishti Krishi Scientific Advisory Report",
     issuedFor: "Issued for",
     lgdCodeLabel: "LGD Code",
@@ -27,6 +44,8 @@ export const REPORT_DICTIONARY = {
     aquiferRiskLabel: "Aquifer Risk Status",
     overExploitedSub: "Over-Exploited Block",
     thresholdSub: "Threshold Category",
+    statusDeclining: "DECLINING",
+    statusCritical: "CRITICAL",
 
     // Weather Analysis Card
     weatherAnalysisTitle: "Weather & Evapotranspiration Analysis (Powered by Open-Meteo API)",
@@ -40,6 +59,15 @@ export const REPORT_DICTIONARY = {
     et0Sub: "FAO-56 Water Loss",
     maxTempLabel: "Max Temperature",
     tempSub: "Ambient Daytime Peak",
+
+    // Schemes Mapping Engine Section
+    schemesSectionTitle: "Potentially Relevant Government Schemes & Subsidies",
+    schemesSectionSub: "Mapped post-recommendation by deterministic Scheme Engine. Subsidy eligibility requires official portal verification.",
+    relevanceScoreLabel: "Relevance Score",
+    recommendedInterventionLabel: "Target Intervention",
+    officialPortalBtn: "Official Portal",
+    conditionsTitle: "Conditions to Verify Before Application",
+    mappedSchemesBadge: "{count} Schemes Mapped",
 
     // Growth Stages Section
     growthStagesTitle: "Detailed Breakdown of Crop Water Growth Stages",
@@ -85,8 +113,25 @@ export const REPORT_DICTIONARY = {
   },
 
   hi: {
+    // Banner & Header
+    engineVersion: "भूजल निर्णय इंजन संस्करण 1.0",
+    engineTitle: "हरियाणा सिंचाई सलाह प्रणाली",
+    engineSub: "ML मॉडल भूजल पूर्वानुमान + Open-Meteo लाइव उपग्रह मौसम + सरकारी योजना इंजन",
+    
+    // Left Form Labels
+    farmParametersTitle: "खेत चयन फ़ॉर्म",
+    farmParametersSub: "स्थान, फसल एवं वर्तमान सिंचाई तकनीक चुनें",
+    selectDistrictLabel: "1. जिला चुनें",
+    selectVillageLabel: "2. गाँव चुनें",
+    selectSeasonLabel: "3. कृषि मौसम",
+    selectCropLabel: "4. मुख्य फसल",
+    selectMethodLabel: "5. वर्तमान सिंचाई तकनीक",
+    generateReportBtn: "सलाह रिपोर्ट तैयार करें",
+    resolvingEngineBtn: "इंजन विश्लेषण कर रहा है...",
+
+    // Report Header & Badges
     officialTitle: "जलदृष्टि कृषि वैज्ञानिक भूजल सलाह रिपोर्ट",
-    issuedFor: "गाँव एवं जिला",
+    issuedFor: "जारी किया गया",
     lgdCodeLabel: "एलजीडी कोड",
     printBtn: "प्रिंट / पीडीएफ डाउनलोड",
     criticalAlert: "गंभीर स्थिति चेतावनी",
@@ -112,6 +157,8 @@ export const REPORT_DICTIONARY = {
     aquiferRiskLabel: "भूजल जोखिम श्रेणी",
     overExploitedSub: "अति-दोहित ब्लॉक",
     thresholdSub: "सीमा मानक श्रेणी",
+    statusDeclining: "घट रहा है (DECLINING)",
+    statusCritical: "गंभीर (CRITICAL)",
 
     // Weather Analysis Card
     weatherAnalysisTitle: "मौसम एवं वाष्पोत्सर्जन विश्लेषण (Open-Meteo API द्वारा)",
@@ -125,6 +172,15 @@ export const REPORT_DICTIONARY = {
     et0Sub: "FAO-56 दैनिक जल हानि",
     maxTempLabel: "अधिकतम तापमान",
     tempSub: "दिन का उच्चतम तापमान",
+
+    // Schemes Mapping Engine Section
+    schemesSectionTitle: "संभावित प्रासंगिक सरकारी योजनाएं एवं सब्सिडी",
+    schemesSectionSub: "सिंचाई सलाह के उपरांत स्कीम्स इंजन द्वारा मैप किया गया। सब्सिडी पात्रता सरकारी पोर्टल पर सत्यापन के अधीन है।",
+    relevanceScoreLabel: "प्रासंगिकता स्कोर",
+    recommendedInterventionLabel: "अनुशंसित उपकरण",
+    officialPortalBtn: "आधिकारिक पोर्टल पर जाएँ",
+    conditionsTitle: "आवेदन से पूर्व जांचने योग्य शर्तें",
+    mappedSchemesBadge: "{count} योजनाएं मैप की गईं",
 
     // Growth Stages Section
     growthStagesTitle: "फसल के मुख्य सिंचाई चरणों का विस्तृत विवरण",
@@ -170,6 +226,23 @@ export const REPORT_DICTIONARY = {
   },
 
   hr: {
+    // Banner & Header
+    engineVersion: "भूजल सलाह इंजन v1.0",
+    engineTitle: "हरियाणवी भूजल अर सिंचाई सलाह सिस्टम",
+    engineSub: "ML मॉडल भूजल हिसाब + Open-Meteo सैटेलाइट हाल + सरकारी स्कीम इंजन",
+    
+    // Left Form Labels
+    farmParametersTitle: "खेत का चुनाव फॉर्म",
+    farmParametersSub: "गाँव, फसल अर पाणी पिलाण का तरीका चुनो",
+    selectDistrictLabel: "1. जिला चुनो",
+    selectVillageLabel: "2. गाँव चुनो",
+    selectSeasonLabel: "3. खेती का मौसम",
+    selectCropLabel: "4. बोई फसल",
+    selectMethodLabel: "5. पाणी पिलाण का तरीका",
+    generateReportBtn: "सलाह रिपोर्ट काढ़ो",
+    resolvingEngineBtn: "इंजन जाँच कर रह्या सै...",
+
+    // Report Header & Badges
     officialTitle: "हरियाणवी भूजल अर सिंचाई वैज्ञानिक सलाह रिपोर्ट",
     issuedFor: "गाँव अर जिला",
     lgdCodeLabel: "एलजीडी कोड",
@@ -197,6 +270,8 @@ export const REPORT_DICTIONARY = {
     aquiferRiskLabel: "कुएं की हालत",
     overExploitedSub: "घणा सुखा ब्लॉक",
     thresholdSub: "मानक श्रेणी",
+    statusDeclining: "नीचे जा रह्या सै (DECLINING)",
+    statusCritical: "घणी गंभीर (CRITICAL)",
 
     // Weather Analysis Card
     weatherAnalysisTitle: "मौसम अर हवा का हाल (Open-Meteo API द्वारा)",
@@ -210,6 +285,15 @@ export const REPORT_DICTIONARY = {
     et0Sub: "दैनिक पाणी उड़ण दर",
     maxTempLabel: "सबते घणा तापमान",
     tempSub: "दुपहरी की गड़ी धूप",
+
+    // Schemes Mapping Engine Section
+    schemesSectionTitle: "सरकारी स्कीम अर मिलने आली छूट (सब्सिडी)",
+    schemesSectionSub: "सिंचाई सलाह के बाद स्कीम इंजन द्वारा निकाली गई। छूट खात्तर सरकारी पोर्टल पै जांच जरूरी सै।",
+    relevanceScoreLabel: "स्कीम का मेल",
+    recommendedInterventionLabel: "सुझाया उपकरण",
+    officialPortalBtn: "स्कीम पोर्टल पै जाओ",
+    conditionsTitle: "फॉर्म भरन ते पहले जरूरी कागजात अर शर्तें",
+    mappedSchemesBadge: "{count} सरकारी स्कीमां निकलीं",
 
     // Growth Stages Section
     growthStagesTitle: "फसल में पाणी पिलाण आले मुख्य टेम",
