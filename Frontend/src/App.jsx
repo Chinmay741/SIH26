@@ -1,6 +1,14 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
-import { FarmerHomePage } from "./pages/FarmerHomePage";
+import { LanguageProvider } from "./context/LanguageContext";
+import { AuthRoleProvider } from "./context/AuthRoleContext";
+import { GlobalNavbar } from "./components/layout/GlobalNavbar";
+import { GlobalFooter } from "./components/layout/GlobalFooter";
+import { AuthModal } from "./components/common/AuthModal";
+import { LandingPage } from "./pages/LandingPage";
+import { GovernmentDashboard } from "./pages/GovernmentDashboard";
+import { AuditorDashboard } from "./pages/AuditorDashboard";
+import { VillageLeaderDashboard } from "./pages/VillageLeaderDashboard";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -14,14 +22,28 @@ function ScrollToTop() {
 
 export function App() {
   return (
-    <Router>
-      <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<FarmerHomePage />} />
-        {/* All fallback routes also cleanly render the farmer experience */}
-        <Route path="*" element={<FarmerHomePage />} />
-      </Routes>
-    </Router>
+    <LanguageProvider>
+      <AuthRoleProvider>
+        <Router>
+          <ScrollToTop />
+          <div className="min-h-screen flex flex-col bg-[#fcfaf6] text-[#2e1f10]">
+            <GlobalNavbar />
+            <div className="flex-1">
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/government" element={<GovernmentDashboard />} />
+                <Route path="/auditor" element={<AuditorDashboard />} />
+                <Route path="/village" element={<VillageLeaderDashboard />} />
+                {/* Fallback to Landing Page */}
+                <Route path="*" element={<LandingPage />} />
+              </Routes>
+            </div>
+            <GlobalFooter />
+            <AuthModal />
+          </div>
+        </Router>
+      </AuthRoleProvider>
+    </LanguageProvider>
   );
 }
 
