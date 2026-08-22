@@ -36,6 +36,7 @@ export function GlobalNavbar() {
 
   const navLinks = [
     { name: t("navHome"), path: "/", roleRequired: null },
+    { name: "🤖 AI Prediction", path: "/predict", roleRequired: null },
     { name: "⚡ Irrigation Engine", path: "/engine", roleRequired: null },
     { name: t("navVillageDashboard"), path: "/village", roleRequired: "village_leader", icon: Users },
     { name: t("navAuditorDashboard"), path: "/auditor", roleRequired: "auditor", icon: ClipboardCheck },

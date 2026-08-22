@@ -10,6 +10,7 @@ import { GovernmentDashboard } from "./pages/GovernmentDashboard";
 import { AuditorDashboard } from "./pages/AuditorDashboard";
 import { VillageLeaderDashboard } from "./pages/VillageLeaderDashboard";
 import { RecommendationEnginePage } from "./pages/RecommendationEnginePage";
+import { PredictionPage } from "./pages/PredictionPage";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -37,6 +38,7 @@ export function App() {
                 <Route path="/village" element={<VillageLeaderDashboard />} />
                 <Route path="/engine" element={<RecommendationEnginePage />} />
                 <Route path="/recommendation" element={<RecommendationEnginePage />} />
+                <Route path="/predict" element={<PredictionPage />} />
                 {/* Fallback to Landing Page */}
                 <Route path="*" element={<LandingPage />} />
               </Routes>

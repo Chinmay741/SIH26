@@ -40,11 +40,11 @@
       <div class="form-row">
         <div class="form-group">
           <label for="login-email">Email Address:</label>
-          <input type="email" id="login-email" placeholder="user@domain.com" value="vhead.gharaunda@demo.com">
+          <input type="email" id="login-email" placeholder="user@domain.com" value="test_village_head@example.com">
         </div>
         <div class="form-group">
           <label for="login-password">Password:</label>
-          <input type="password" id="login-password" value="Password123!">
+          <input type="password" id="login-password" value="password123">
         </div>
       </div>
       <button onclick="handleManualLogin()" class="btn-primary">Login to System</button>
@@ -56,17 +56,17 @@
         <div class="quick-login-card">
           <strong>Village Head (Gharaunda Village)</strong>
           <p>Manages village farms &amp; seasonal crop records. Runs AI irrigation recommendations, views audit results &amp; schemes.</p>
-          <button onclick="quickLogin('vhead.gharaunda@demo.com')" class="btn-secondary">Login as Village Head</button>
+          <button onclick="quickLogin('test_village_head@example.com')" class="btn-secondary">Login as Village Head</button>
         </div>
         <div class="quick-login-card">
           <strong>District Auditor (Karnal District)</strong>
           <p>Inspects district farms and records physical irrigation adoption verifications.</p>
-          <button onclick="quickLogin('auditor.karnal@demo.com')" class="btn-secondary">Login as Auditor</button>
+          <button onclick="quickLogin('test_auditor@example.com')" class="btn-secondary">Login as Auditor</button>
         </div>
         <div class="quick-login-card">
           <strong>Platform Administrator</strong>
           <p>Authoritative manager for the informational government schemes catalog.</p>
-          <button onclick="quickLogin('admin@demo.com')" class="btn-secondary">Login as Admin</button>
+          <button onclick="quickLogin('test_admin@example.com')" class="btn-secondary">Login as Admin</button>
         </div>
       </div>
     </section>
@@ -223,6 +223,55 @@
           </div>
         </div>
         <button onclick="runDirectRecommendation()" class="btn-primary" style="background:#059669;">⚡ Generate AI Recommendation Report</button>
+      </div>
+
+      <!-- ML Prediction API Test Section -->
+      <div class="card mt-20">
+        <div class="card-header-flex">
+          <h4>🤖 Live AI Groundwater Prediction Test</h4>
+          <span class="prototype-badge" style="background:#8b5cf6;">ML MICROSERVICE</span>
+        </div>
+        <p class="text-muted">Test the Python FastAPI model connection via the Node.js backend.</p>
+        <div class="form-row mt-10">
+          <div class="form-group">
+            <label>District:</label>
+            <input type="text" id="ml-test-district" value="Faridabad">
+          </div>
+          <div class="form-group">
+            <label>Tehsil:</label>
+            <input type="text" id="ml-test-tehsil" value="Ballabgarh">
+          </div>
+          <div class="form-group">
+            <label>Block:</label>
+            <input type="text" id="ml-test-block" value="BALLABGARH">
+          </div>
+          <div class="form-group">
+            <label>Station:</label>
+            <input type="text" id="ml-test-station" value="Station1">
+          </div>
+        </div>
+        <div class="form-row mt-10">
+          <div class="form-group">
+            <label>Latitude:</label>
+            <input type="number" id="ml-test-lat" value="28.33">
+          </div>
+          <div class="form-group">
+            <label>Longitude:</label>
+            <input type="number" id="ml-test-lon" value="77.31">
+          </div>
+          <div class="form-group">
+            <label>Year:</label>
+            <input type="number" id="ml-test-year" value="2026">
+          </div>
+          <div class="form-group">
+            <label>Month:</label>
+            <input type="number" id="ml-test-month" value="8">
+          </div>
+        </div>
+        <button onclick="runMLPrediction()" class="btn-primary" style="background:#7c3aed; margin-top: 15px;">Run Prediction</button>
+        <div id="ml-test-result" class="mt-10" style="padding: 15px; border-radius: 8px; background: #f3f4f6; display: none;">
+          <strong>Result:</strong> <span id="ml-test-val">-</span>
+        </div>
       </div>
 
       <!-- Government Schemes Informational Section -->

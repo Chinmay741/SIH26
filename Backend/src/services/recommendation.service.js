@@ -28,7 +28,8 @@ async function generateRecommendation(payload) {
   const groundwater = await groundwaterService.getGroundwaterInfo(
     villageRecord.latitude,
     villageRecord.longitude,
-    targetCropName
+    targetCropName,
+    villageRecord
   );
 
   // 4. Fetch Weather / Rainfall (Open-Meteo API)

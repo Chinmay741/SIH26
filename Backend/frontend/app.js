@@ -100,7 +100,10 @@ async function handleManualLogin() {
 }
 
 async function quickLogin(email) {
-  const res = await apiRequest('POST', '/api/auth/login', { email, password: 'Password123!' });
+  let res = await apiRequest('POST', '/api/auth/login', { email, password: 'password123' });
+  if (res.status !== 200) {
+    res = await apiRequest('POST', '/api/auth/login', { email, password: 'Password123!' });
+  }
   if (res.status === 200 && res.data?.data?.token) {
     setToken(res.data.data.token);
     await checkSessionAndRoute();
@@ -354,6 +357,30 @@ async function runDirectRecommendation() {
   const currentPractice = document.getElementById('rec-sim-practice').value;
   const villageId = currentUser?.village_id || '070001';
   await requestAndRenderRecommendation(villageId, cropName, currentPractice);
+}
+
+async function runMLPrediction() {
+  const payload = {
+    District: document.getElementById('ml-test-district').value,
+    Tehsil: document.getElementById('ml-test-tehsil').value,
+    Block: document.getElementById('ml-test-block').value,
+    Station: document.getElementById('ml-test-station').value,
+    Latitude: parseFloat(document.getElementById('ml-test-lat').value),
+    Longitude: parseFloat(document.getElementById('ml-test-lon').value),
+    Year: parseInt(document.getElementById('ml-test-year').value, 10),
+    Month: parseInt(document.getElementById('ml-test-month').value, 10)
+  };
+
+  const res = await apiRequest('POST', '/api/ml/predict', payload);
+  const resultDiv = document.getElementById('ml-test-result');
+  const valSpan = document.getElementById('ml-test-val');
+
+  resultDiv.style.display = 'block';
+  if (res.status === 200 && res.data?.predicted_gwl_meters !== undefined) {
+    valSpan.innerHTML = `<span style="color: #15803d; font-weight: bold;">${res.data.predicted_gwl_meters.toFixed(2)} meters</span>`;
+  } else {
+    valSpan.innerHTML = `<span style="color: #b91c1c;">Error: ${res.data?.message || res.error || 'Unknown error'}</span>`;
+  }
 }
 
 async function requestAndRenderRecommendation(villageId, cropName, currentPracticeName) {

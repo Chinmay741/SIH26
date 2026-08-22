@@ -161,34 +161,40 @@ Candidates incompatible with soil texture or crop biology are strictly rejected.
 
 ---
 
-## 🚀 Running The Engine & Test Suite
+## 🚀 Running The Application (Multi-Service Setup)
 
-### 1. Execute Automated Backend Test Suite
-The automated test suite verifies all required decision scenarios:
+The project consists of 3 microservices. Run each command in a separate terminal:
+
+### Terminal 1: Python ML Microservice (FastAPI on Port 8000)
+```bash
+cd Backend/Model
+python -m uvicorn api_intergate:app --reload
+```
+*Provides real-time XGBoost ML predictions at `http://127.0.0.1:8000/predict`.*
+
+### Terminal 2: Node.js Express Backend & API (Port 3000)
 ```bash
 cd Backend
-node tests/recommendation.test.js
+npm install
+npm run dev
 ```
-*Expected Output:*
-```text
-=== RUNNING AUTOMATED RECOMMENDATION ENGINE TEST SUITE ===
-Running TEST 1: Critical Groundwater + Flood -> Drip...
-✅ TEST 1 PASSED: Drip Irrigation prioritized for Critical GW Rice.
-Running TEST 2: High GW + Suitable Current Practice (Drip) -> Maintain...
-✅ TEST 2 PASSED: Maintain current practice recommended (No unnecessary change).
-Running TEST 3: Normal Groundwater -> No Urgent Intervention...
-✅ TEST 3 PASSED: Normal groundwater condition requires no urgent change.
-Running TEST 4: Weather API Unavailable...
-✅ TEST 4 PASSED: Weather API handled gracefully without fake rainfall.
-Running TEST 5: Stable CGWB Village Lookup by LGD Code...
-✅ TEST 5 PASSED: LGD Code 070001 (Abdullapur, Panchkula) resolved correctly.
-=== ALL 5 AUTOMATED TESTS PASSED SUCCESSFULLY! ===
-```
+*Automatically validates database schema, runs pending migrations & seeds, and serves REST APIs and developer prototype at `http://localhost:3000`.*
 
-### 2. Run Frontend Production Build
+### Terminal 3: React Vite Frontend (Port 5173)
 ```bash
 cd Frontend
-npm run build
+npm install
+npm run dev
+```
+*Launches the full interactive web application at `http://localhost:5173`.*
+
+---
+
+### 🧪 Automated Test Suite
+Run the comprehensive backend integration and authorization test suite:
+```bash
+cd Backend
+npm test
 ```
 
 ---

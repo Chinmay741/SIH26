@@ -7,6 +7,7 @@ const auditRoutes = require('./routes/audit.routes');
 const cropRecordRoutes = require('./routes/cropRecord.routes');
 const schemeRoutes = require('./routes/scheme.routes');
 const recommendationRoutes = require('./routes/recommendation.routes');
+const mlRoutes = require('./routes/ml.routes');
 
 const app = express();
 
@@ -23,6 +24,7 @@ app.use('/api/audits', auditRoutes);
 app.use('/api/schemes', schemeRoutes);
 app.use('/api', cropRecordRoutes);
 app.use('/api', recommendationRoutes);
+app.use('/api/ml', mlRoutes);
 
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
