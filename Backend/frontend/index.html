@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Groundwater &amp; Irrigation Adoption Platform — Demo Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="nav-title">
+      <h2>Agricultural Water &amp; Irrigation Platform</h2>
+      <span class="prototype-badge">DEMO PROTOTYPE</span>
+    </div>
+    <div id="user-nav-status" style="display: none;">
+      <span id="nav-user-info">Logged in as: <strong id="nav-user-name">-</strong> (<span id="nav-user-role">-</span>)</span>
+      <span id="nav-geo-info" class="geo-badge">-</span>
+      <button onclick="handleLogout()" class="btn-logout">Logout</button>
+    </div>
+  </header>
+
+  <!-- LIVE API MONITOR BANNER -->
+  <div id="api-banner" class="api-banner">
+    <div class="api-banner-header">
+      <span><strong>Live Backend API Monitor</strong> (Communicates with Express backend on :3000)</span>
+      <span id="api-status-badge" class="badge-status">-</span>
+    </div>
+    <div class="api-banner-body">
+      <div><strong>Last Request:</strong> <span id="api-last-endpoint">None</span></div>
+      <div><strong>Response Status/Message:</strong> <span id="api-last-msg">Ready</span></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- 1. LOGIN VIEW -->
+    <section id="view-login" class="card">
+      <h3>System Authentication</h3>
+      <p class="text-muted">Login with pre-assigned actor accounts. Farmers do not have system logins.</p>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="login-email">Email Address:</label>
+          <input type="email" id="login-email" placeholder="user@domain.com" value="vhead.gharaunda@demo.com">
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password:</label>
+          <input type="password" id="login-password" value="Password123!">
+        </div>
+      </div>
+      <button onclick="handleManualLogin()" class="btn-primary">Login to System</button>
+
+      <hr>
+      <h4>Pre-Seeded Demo Accounts</h4>
+      <p class="text-muted">Use the buttons below to switch perspectives instantly using real database records.</p>
+      <div class="quick-login-grid">
+        <div class="quick-login-card">
+          <strong>Village Head (Gharaunda Village)</strong>
+          <p>Manages village farms &amp; seasonal crop records. Views audit results and schemes.</p>
+          <button onclick="quickLogin('vhead.gharaunda@demo.com')" class="btn-secondary">Login as Village Head</button>
+        </div>
+        <div class="quick-login-card">
+          <strong>District Auditor (Karnal District)</strong>
+          <p>Inspects district farms and records physical irrigation adoption verifications.</p>
+          <button onclick="quickLogin('auditor.karnal@demo.com')" class="btn-secondary">Login as Auditor</button>
+        </div>
+        <div class="quick-login-card">
+          <strong>Platform Administrator</strong>
+          <p>Authoritative manager for the informational government schemes catalog.</p>
+          <button onclick="quickLogin('admin@demo.com')" class="btn-secondary">Login as Admin</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VILLAGE HEAD DASHBOARD VIEW -->
+    <section id="view-village-head" style="display: none;">
+      <div class="dashboard-header">
+        <h3>Village Head Dashboard</h3>
+        <p class="text-muted">Assigned Village: <strong id="vh-village-name">Loading...</strong></p>
+      </div>
+
+      <div class="vh-layout">
+        <!-- Left: Farms List & Add Farm Form -->
+        <div class="vh-column">
+          <div class="card">
+            <div class="card-header-flex">
+              <h4>Farms in Assigned Village</h4>
+              <button onclick="loadVillageFarms()" class="btn-small">Refresh Farms</button>
+            </div>
+            <div class="table-container">
+              <table id="farms-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Farm Name</th>
+                    <th>Owner</th>
+                    <th>Area (ha)</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="farms-tbody">
+                  <tr><td colspan="5" class="text-center">Loading farms...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <hr>
+            <h4>+ Add Farm to Village</h4>
+            <div class="form-group">
+              <label>Farm Name:</label>
+              <input type="text" id="new-farm-name" placeholder="e.g. Model Farm 1">
+            </div>
+            <div class="form-group">
+              <label>Owner / Farmer Name:</label>
+              <input type="text" id="new-farm-owner" placeholder="e.g. Ram Kumar">
+            </div>
+            <div class="form-group">
+              <label>Total Land Area (Hectares):</label>
+              <input type="number" id="new-farm-area" step="0.1" min="0.1" placeholder="e.g. 2.5">
+            </div>
+            <button onclick="handleCreateFarm()" class="btn-primary">Add Farm</button>
+          </div>
+        </div>
+
+        <!-- Right: Selected Farm Seasonal Crop Records -->
+        <div class="vh-column">
+          <div class="card">
+            <div class="card-header-flex">
+              <h4>Seasonal Crop Records: <span id="selected-farm-title">Select a Farm</span></h4>
+            </div>
+            
+            <div id="farm-crop-records-view">
+              <p class="text-muted" id="no-farm-selected-msg">Click "View Records" on any farm on the left to inspect seasonal crop history and auditor verification statuses.</p>
+              
+              <div id="records-content" style="display: none;">
+                <div class="table-container">
+                  <table id="crop-records-table">
+                    <thead>
+                      <tr>
+                        <th>Year</th>
+                        <th>Season</th>
+                        <th>Crop</th>
+                        <th>Area</th>
+                        <th>Current Method</th>
+                        <th>Audit Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="crop-records-tbody"></tbody>
+                  </table>
+                </div>
+
+                <hr>
+                <h4>+ Add Seasonal Crop Record</h4>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Season:</label>
+                    <select id="new-rec-season">
+                      <option value="1">Kharif (Monsoon)</option>
+                      <option value="2">Rabi (Winter)</option>
+                      <option value="3">Zaid (Summer)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Agricultural Year:</label>
+                    <input type="text" id="new-rec-year" value="2026">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label>Crop:</label>
+                    <select id="new-rec-crop">
+                      <option value="1">Rice (High Water)</option>
+                      <option value="2">Wheat (Medium Water)</option>
+                      <option value="3">Millet (Low Water)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Cultivated Area (ha):</label>
+                    <input type="number" id="new-rec-area" step="0.1" min="0.1" value="2.0">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Current Irrigation Method:</label>
+                  <select id="new-rec-method">
+                    <option value="1">Flood Irrigation</option>
+                    <option value="2">Drip Irrigation</option>
+                    <option value="3">Sprinkler Irrigation</option>
+                  </select>
+                </div>
+                <button onclick="handleCreateCropRecord()" class="btn-primary">Save Seasonal Record</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Government Schemes Informational Section -->
+      <div class="card mt-20">
+        <div class="card-header-flex">
+          <h4>Government Schemes Catalog (Informational Outreach)</h4>
+          <button onclick="loadSchemesForView()" class="btn-small">Refresh Schemes</button>
+        </div>
+        <p class="text-muted">Available financial assistance and micro-irrigation schemes retrieved from the database.</p>
+        <div id="vh-schemes-container" class="schemes-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. AUDITOR DASHBOARD VIEW -->
+    <section id="view-auditor" style="display: none;">
+      <div class="dashboard-header">
+        <h3>Auditor Verification Dashboard</h3>
+        <p class="text-muted">Assigned Jurisdiction: District <strong id="auditor-district-name">Karnal</strong> | Verification Status: <em>Verified Adoption = Checkmark Recorded</em></p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-flex">
+          <h4>District Seasonal Audits &amp; Verification Grid</h4>
+          <button onclick="loadAuditorGrid()" class="btn-small">Refresh Grid</button>
+        </div>
+        <p class="text-muted">Inspect agricultural records across your assigned district and verify post-season irrigation adoption.</p>
+
+        <div class="table-container">
+          <table id="auditor-grid-table">
+            <thead>
+              <tr>
+                <th>Record #</th>
+                <th>Farm</th>
+                <th>Village</th>
+                <th>Year</th>
+                <th>Crop</th>
+                <th>Current Method</th>
+                <th>Actual Method</th>
+                <th>Verification Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="auditor-grid-tbody">
+              <tr><td colspan="9" class="text-center">Loading audits...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ADMIN DASHBOARD VIEW -->
+    <section id="view-admin" style="display: none;">
+      <div class="dashboard-header">
+        <h3>Administrator Dashboard</h3>
+        <p class="text-muted">Government Schemes Management (Informational Catalog)</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header-flex">
+          <h4>Government Schemes</h4>
+          <button onclick="openSchemeModal('create')" class="btn-primary">+ Add New Scheme</button>
+        </div>
+
+        <div class="table-container mt-10">
+          <table id="admin-schemes-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Scheme Name</th>
+                <th>Level</th>
+                <th>Benefit Summary</th>
+                <th>External Portal</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-schemes-tbody">
+              <tr><td colspan="6" class="text-center">Loading schemes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUDIT VERIFICATION MODAL -->
+    <div id="audit-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="card-header-flex">
+          <h4>Record Field Audit Verification</h4>
+          <button onclick="closeAuditModal()" class="btn-small">&times;</button>
+        </div>
+        <div class="audit-summary-box mb-10">
+          <p><strong>Farm:</strong> <span id="modal-audit-farm">-</span> (<span id="modal-audit-village">-</span>)</p>
+          <p><strong>Season/Year:</strong> <span id="modal-audit-season">-</span> | <strong>Crop:</strong> <span id="modal-audit-crop">-</span></p>
+        </div>
+
+        <input type="hidden" id="modal-audit-id">
+        <input type="hidden" id="modal-audit-record-id">
+
+        <div class="form-group">
+          <label>Actual Observed Irrigation Method:</label>
+          <select id="modal-audit-method">
+            <option value="2">Drip Irrigation (Efficient)</option>
+            <option value="3">Sprinkler Irrigation (Efficient)</option>
+            <option value="1">Flood Irrigation (Conventional)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Did the farm adopt the required water-saving irrigation method?</label>
+          <div class="radio-toggle-group">
+            <label class="radio-option">
+              <input type="radio" name="adoption_radio" value="ADOPTED" checked>
+              <strong>YES (ADOPTED)</strong>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="adoption_radio" value="NOT_ADOPTED">
+              <strong>NO (NOT ADOPTED)</strong>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Audit Date:</label>
+          <input type="date" id="modal-audit-date">
+        </div>
+
+        <div class="form-group">
+          <label>Field Notes / Inspection Observations:</label>
+          <textarea id="modal-audit-notes" rows="2" placeholder="e.g. Field inspection confirmed active drip lateral network installed."></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button onclick="saveAuditVerification()" class="btn-primary">Submit Verification</button>
+          <button onclick="closeAuditModal()" class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHEME CREATE/EDIT MODAL -->
+    <div id="scheme-modal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="card-header-flex">
+          <h4 id="scheme-modal-title">Add Government Scheme</h4>
+          <button onclick="closeSchemeModal()" class="btn-small">&times;</button>
+        </div>
+        <input type="hidden" id="modal-scheme-id">
+        <div class="form-group">
+          <label>Scheme Name:</label>
+          <input type="text" id="modal-scheme-name" placeholder="e.g. Drip Irrigation Subsidy">
+        </div>
+        <div class="form-group">
+          <label>Description:</label>
+          <textarea id="modal-scheme-desc" rows="3" placeholder="Scheme overview and purpose"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Government Level:</label>
+            <select id="modal-scheme-level">
+              <option value="STATE">STATE</option>
+              <option value="NATIONAL">NATIONAL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>External Portal Link:</label>
+            <input type="url" id="modal-scheme-link" placeholder="https://example.gov.in">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Benefit Description:</label>
+          <input type="text" id="modal-scheme-benefit" placeholder="e.g. Financial assistance for micro-irrigation hardware">
+        </div>
+        <div class="form-group">
+          <label>Eligibility Criteria (Informational Text):</label>
+          <input type="text" id="modal-scheme-eligibility" placeholder="e.g. Agricultural landholders in notified districts">
+        </div>
+        <div class="form-group">
+          <label>Application Information:</label>
+          <input type="text" id="modal-scheme-appinfo" placeholder="e.g. Apply through state department portal">
+        </div>
+        <div class="modal-actions">
+          <button onclick="saveSchemeModal()" class="btn-primary">Save Scheme</button>
+          <button onclick="closeSchemeModal()" class="btn-secondary">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
