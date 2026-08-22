@@ -11,6 +11,45 @@
 - **`utils/`**: Contains shared helper functions, constants, and utility modules used across the backend.
 - **`tests/`**: Contains unit, integration, and end-to-end tests for verifying backend functionality.
 
+## Domain & Data Architecture
+
+### Hierarchy
+```
+State
+  ↓
+District
+  ↓
+Village
+  ↓
+Farm (farm_id, name, owner_name, village_id, total_land_area_hectares)
+  ↓
+Farm Crop Records (record_id, farm_id, season_id, agricultural_year, crop_id, cultivated_area_hectares, current_irrigation_method_id)
+  ↓
+Audits (audit_id, record_id, auditor_id, actual_irrigation_method_id, adoption_status, audit_date, notes)
+```
+
+### Actor Model & Entity Separation
+- **Authenticated System Users (`users` table)**:
+  - `VILLAGE_HEAD`: Assigned `village_id`. Manages farms and seasonal farm crop records for their assigned village.
+  - `AUDITOR`: Assigned `district_id`. Verifies post-season irrigation adoption by recording audits on farm crop records for farms in their district.
+  - `GOVERNMENT_EMPLOYEE`: Broader administrative/policy oversight.
+  - `ADMIN`: Platform account and system configuration.
+- **Farms (`farms` entity - NOT authenticated users)**:
+  - The system tracks individual **FARMS** rather than farmer personal accounts.
+  - A farm belongs to exactly one village (`village_id`).
+  - Farmers / farm owners do NOT have user accounts and never log into or directly interact with the platform.
+- **Agricultural Lookups**:
+  - `seasons`: `Kharif`, `Rabi`, `Zaid`.
+  - `crops`: `Rice` (High), `Wheat` (Medium), `Millet` (Low).
+  - `irrigation_methods`: `Flood Irrigation`, `Drip Irrigation`, `Sprinkler Irrigation`.
+- **Deferred Functionality (Intentionally NOT in Database Schema)**:
+  - Machine Learning & Groundwater predictions
+  - Irrigation recommendation engines
+  - Government schemes & interventions
+  - Performance calculations & village scoring
+  - Credits, credit wallets, transactions, & scheme redemption
+  - GIS / PostGIS extensions
+
 ## Current Progress
 - [x] Project setup
 - [x] Express application
@@ -19,9 +58,9 @@
 - [ ] Routing
 - [ ] Controllers
 - [x] PostgreSQL connection
-- [ ] Database schema
+- [x] Database schema
 - [ ] Application APIs
-- [ ] Authentication
+- [x] Authentication
 - [ ] GEE integration
 - [ ] ML integration
 - [ ] Testing
@@ -38,6 +77,125 @@
 - Before modifying existing architecture, explain why the change is necessary.
 
 ## Change Log
+
+### 2026-08-22
+- **Task**: Database Schema Implementation (Farms, Agricultural Lookups, Seasonal Farm Crop Records, Audits) & Seeds
+- **Files Changed**:
+  - `database/migrations/003_create_farms.sql`
+  - `database/migrations/004_create_agricultural_lookups.sql`
+  - `database/migrations/005_create_farm_crop_records.sql`
+  - `database/migrations/006_create_audits.sql`
+  - `database/seeds/002_agricultural_lookup_seed.sql`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Created `farms` table (`farm_id`, `name`, `owner_name`, `village_id` FK, `total_land_area_hectares`, `created_at`).
+  - Created agricultural lookup tables: `seasons` (`season_id`, `name` UNIQUE), `crops` (`crop_id`, `name` UNIQUE, `water_requirement` CHECK), and `irrigation_methods` (`method_id`, `name` UNIQUE).
+  - Created `farm_crop_records` table to preserve longitudinal historical agricultural data with composite uniqueness constraint `UNIQUE (farm_id, season_id, agricultural_year, crop_id)`.
+  - Created `audits` table (`audit_id`, `record_id` FK, `auditor_id` FK, `actual_irrigation_method_id` FK, `adoption_status` CHECK `('PENDING', 'ADOPTED', 'NOT_ADOPTED')`, `audit_date`, `notes`, `created_at`).
+  - Seeded prototype agricultural lookups (`database/seeds/002_agricultural_lookup_seed.sql`).
+  - Confirmed: Zero deferred fields (credits, schemes, recommendations, predictions) added to any table.
+- **Verification Performed**:
+  - Applied migrations 003-006 and seed 002 against `backend_db`.
+  - Verified all 10 domain and system tables, primary keys, foreign keys, and unique constraints.
+  - Executed transactional relational workflow test (Farm -> Farm Crop Record -> Audit) verifying unique constraints and status check constraints.
+  - Verified all 12 authentication integration tests continue to pass with `npm test`.
+
+### 2026-08-22
+- **Task**: Geography Foundation & User Geographic Assignment Implementation
+- **Files Changed**:
+  - `database/migrations/002_create_geography.sql`
+  - `database/seeds/001_geography_seed.sql`
+  - `src/services/auth.service.js`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Implemented normalized geography schema with `SERIAL PRIMARY KEY`s:
+    - `states`: (`state_id`, `name` UNIQUE)
+    - `districts`: (`district_id`, `name`, `state_id` FK, `UNIQUE(name, state_id)`)
+    - `villages`: (`village_id`, `name`, `district_id` FK, `UNIQUE(name, district_id)`)
+  - Added geographic assignment foreign key columns to `users`:
+    - `district_id` (`REFERENCES districts(district_id)`): Used by `AUDITOR` to govern their auditing scope.
+    - `village_id` (`REFERENCES villages(village_id)`): Used by `VILLAGE_HEAD` to govern their village farm management scope. Their district is derived via `villages.district_id`.
+  - Created prototype geographic seed data: 1 State (*Haryana*), 2 Districts (*Karnal*, *Kurukshetra*), and 4 Villages (*Gharaunda*, *Indri*, *Pehowa*, *Shahbad*).
+  - Kept JWT token payload strictly minimal (`{ id, role }`).
+  - Confirmed: Farmers are NOT system users; farms will be implemented in the subsequent domain stage.
+- **Verification Performed**:
+  - Successfully executed migration `002_create_geography.sql` and seed `001_geography_seed.sql` against `backend_db`.
+  - Verified `states`, `districts`, and `villages` tables, foreign keys, unique composite constraints, and sequences.
+  - Verified `users.district_id` and `users.village_id` columns and foreign key constraints.
+  - Tested constraint enforcement: verified rejection of non-existent state/district IDs, duplicate district names in a state, and duplicate village names in a district.
+  - Verified user geographic assignments for `VILLAGE_HEAD` and `AUDITOR`.
+  - Verified all 12 authentication integration tests continue to pass with `npm test`.
+
+### 2026-08-22
+- **Task**: Domain Model Specification Update — Farm-Centric Tracking
+- **Files Changed**:
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Updated domain specifications: The platform tracks individual **FARMS** (`farm_id`, `name`, `village_id`), NOT individual farmer accounts or user entities.
+  - Confirmed hierarchy: `State` → `District` → `Village` → `Farm` → `Seasonal Records`.
+  - Reaffirmed that farms/farmers are data subjects and NOT authenticated users; only `VILLAGE_HEAD`, `AUDITOR`, `GOVERNMENT_EMPLOYEE`, and `ADMIN` hold authentication accounts.
+  - No database tables or authentication logic were modified in this step.
+
+### 2026-08-22
+- **Task**: Authentication & Role-Based Authorization Implementation
+- **Files Changed**:
+  - `package.json`
+  - `package-lock.json`
+  - `.env.example`
+  - `.env`
+  - `src/utils/constants.js`
+  - `src/services/auth.service.js`
+  - `src/middleware/auth.middleware.js`
+  - `src/controllers/auth.controller.js`
+  - `src/routes/auth.routes.js`
+  - `src/app.js`
+  - `tests/auth.test.js`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Installed `bcryptjs` for secure password hashing (salt rounds = 10) and `jsonwebtoken` for stateless token-based authentication.
+  - Implemented JWT token generation with minimal non-sensitive payload (`{ id, role }`) and configurable expiration (`24h`).
+  - Read `JWT_SECRET` from environment variables, updated `.env.example` template without secrets, and kept `.env` ignored by Git.
+  - Created authentication middleware `authenticateToken` requiring `Authorization: Bearer <token>` header, attaching decoded claims to `req.user`.
+  - Created reusable role authorization middleware `requireRole(...allowedRoles)` verifying `req.user.role` with HTTP 403 Forbidden on mismatch.
+  - Enforced authenticated system user roles (`VILLAGE_HEAD`, `AUDITOR`, `GOVERNMENT_EMPLOYEE`, `ADMIN`); disallowed non-system roles like `FARMER`.
+  - Implemented endpoints: `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, and `GET /api/auth/admin-test`.
+  - Guaranteed `password` and `password_hash` are never returned in any API responses.
+- **Verification Performed**:
+  - Successfully executed all 12 test cases via `tests/auth.test.js`:
+    1. Registered `VILLAGE_HEAD` (201 Created)
+    2. Registered `AUDITOR` (201 Created)
+    3. Registered `GOVERNMENT_EMPLOYEE` (201 Created)
+    4. Registered `ADMIN` (201 Created)
+    5. Verified duplicate email rejection (409 Conflict)
+    6. Verified invalid role (`FARMER`) rejection (400 Bad Request)
+    7. Verified login with valid credentials returning JWT (200 OK)
+    8. Verified login with invalid password rejection (401 Unauthorized)
+    9. Verified `GET /api/auth/me` with valid JWT (200 OK, no password leaked)
+    10. Verified `GET /api/auth/me` without token rejection (401 Unauthorized)
+    11. Verified `GET /api/auth/admin-test` access granted for `ADMIN` (200 OK)
+    12. Verified `GET /api/auth/admin-test` access forbidden for non-admin `VILLAGE_HEAD` (403 Forbidden)
+    13. Verified `password_hash` is completely excluded from all API response payloads.
+
+### 2026-08-22
+- **Task**: Database schema creation for authenticated system users
+- **Files Changed**:
+  - `database/migrations/001_create_users.sql`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Created initial migration `database/migrations/001_create_users.sql` for the `users` table (`id`, `name`, `email`, `password_hash`, `role`, `created_at`).
+  - **Authenticated System User Roles**: The system restricts login/system accounts strictly to:
+    1. `VILLAGE_HEAD`
+    2. `AUDITOR`
+    3. `GOVERNMENT_EMPLOYEE`
+    4. `ADMIN`
+  - **Farmers are NOT authenticated system users**: Farmers do not interact with or log into the system; they are data subjects managed by village heads and audited by auditors. `FARMER` is not an authentication role and is disallowed by the `role` CHECK constraint.
+  - Enforced `SERIAL PRIMARY KEY` on `id`, `NOT NULL` on required fields, `UNIQUE` on `email`, and `DEFAULT CURRENT_TIMESTAMP` on `created_at`.
+- **Verification Performed**:
+  - Executed migration against `backend_db` PostgreSQL database.
+  - Verified table existence, column definitions, data types, nullability, and defaults against `information_schema.columns`.
+  - Verified primary key (`users_pkey`), unique email constraint (`users_email_key`), and role check constraint (`users_role_check`).
+  - Tested constraint enforcement: verified rejection of duplicate emails and rejection of invalid roles (e.g. `FARMER`).
+  - Verified initial table row count is `0`.
 
 ### 2026-08-22
 - **Task**: PostgreSQL connection pool setup and connectivity verification

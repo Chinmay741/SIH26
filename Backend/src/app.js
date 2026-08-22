@@ -1,10 +1,16 @@
 const express = require('express');
 const { query } = require('./db');
+const authRoutes = require('./routes/auth.routes');
 
 const app = express();
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
+// Mount routes
+app.use('/api/auth', authRoutes);
+
+// Health check endpoint
 app.get('/api/health', async (req, res) => {
   try {
     const dbResult = await query('SELECT NOW()');
