@@ -8,8 +8,8 @@
     scroll-behavior: smooth;
   }
   body {
-    background-color: #fcfaf6;
-    color: #2e1f10;
+    background-color: #ffffff;
+    color: #1c1917;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -17,12 +17,9 @@
   }
 }
 
-/* Subtle organic earth field lines in background */
+/* Clean smooth organic background */
 .farm-soil-pattern {
   background-color: #fcfaf6;
-  background-image: radial-gradient(#d8c8af 0.75px, transparent 0.75px), radial-gradient(#d8c8af 0.75px, #fcfaf6 0.75px);
-  background-size: 30px 30px;
-  background-position: 0 0, 15px 15px;
 }
 
 .farm-water-ripple {
@@ -31,21 +28,91 @@
 
 /* Accessible focus ring for buttons & dropdowns */
 *:focus-visible {
-  outline: 3px solid #2d7a46 !important;
+  outline: 2px solid #236338 !important;
   outline-offset: 2px !important;
 }
 
 /* Clean accessible scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f3ede2;
+  background: #faf8f5;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d8c8af;
-  border-radius: 6px;
+  background: #d5cebf;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b5a386;
+  background: #6e6255;
+}
+
+/* JalSaarthi Action Link — Clean minimal default, transforms to compact button on hover */
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem; /* 12px / text-xs */
+  font-weight: 600;
+  color: #236338;
+  text-decoration: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.25rem 0.625rem;
+  transition: background-color 150ms ease-in-out, color 150ms ease-in-out, border-color 150ms ease-in-out;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.action-link:hover,
+.action-link:focus-visible {
+  background-color: #236338 !important;
+  color: #ffffff !important;
+  border-color: #236338 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+
+.action-link:hover svg,
+.action-link:focus-visible svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.action-link-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 600;
+  color: #236338;
+  text-decoration: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.1875rem 0.5rem;
+  transition: background-color 150ms ease-in-out, color 150ms ease-in-out, border-color 150ms ease-in-out;
+  cursor: pointer;
+  box-shadow: none;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+.action-link-sm:hover,
+.action-link-sm:focus-visible {
+  background-color: #236338 !important;
+  color: #ffffff !important;
+  border-color: #236338 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+}
+
+.action-link-sm:hover svg,
+.action-link-sm:focus-visible svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
 }

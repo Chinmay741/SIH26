@@ -22,79 +22,71 @@ export function WorkflowBanner({ compact = false }) {
       title: t("stepPredict"),
       desc: t("stepPredictDesc"),
       icon: LineChart,
-      color: "bg-[#b3261e]/10 text-[#b3261e] border-[#f3a5a0]",
-      badge: "Aquifer Risk",
+      badge: t("badgeAquiferRisk"),
     },
     {
       id: "recommend",
       title: t("stepRecommend"),
       desc: t("stepRecommendDesc"),
       icon: Sprout,
-      color: "bg-[#2d7a46]/10 text-[#2d7a46] border-[#98cfa7]",
-      badge: "Crop Advisory",
+      badge: t("badgeCropAdvisory"),
     },
     {
       id: "target",
       title: t("stepTarget"),
       desc: t("stepTargetDesc"),
       icon: Target,
-      color: "bg-[#1b5e91]/10 text-[#1b5e91] border-[#91c4e6]",
-      badge: "Scheme Match",
+      badge: t("badgeSchemeMatch"),
     },
     {
       id: "intervene",
       title: t("stepIntervene"),
       desc: t("stepInterveneDesc"),
       icon: Gift,
-      color: "bg-[#b87009]/10 text-[#b87009] border-[#f3cc8a]",
-      badge: "Subsidy & Kits",
+      badge: t("badgeSubsidyKits"),
     },
     {
       id: "verify",
       title: t("stepVerify"),
       desc: t("stepVerifyDesc"),
       icon: CheckCircle2,
-      color: "bg-[#2d7a46]/10 text-[#2d7a46] border-[#98cfa7]",
-      badge: "Auditor On-Site",
+      badge: t("badgeAuditorOnSite"),
     },
     {
       id: "score",
       title: t("stepScore"),
       desc: t("stepScoreDesc"),
       icon: Award,
-      color: "bg-[#1b5e91]/10 text-[#1b5e91] border-[#91c4e6]",
-      badge: "Score (0-100)",
+      badge: t("badgeScoreIndex"),
     },
     {
       id: "prioritize",
       title: t("stepPrioritize"),
       desc: t("stepPrioritizeDesc"),
       icon: ArrowUpRight,
-      color: "bg-[#b3261e]/10 text-[#b3261e] border-[#f3a5a0]",
-      badge: "Gov Ranking",
+      badge: t("badgeGovRanking"),
     },
     {
       id: "repeat",
       title: t("stepRepeat"),
       desc: t("stepRepeatDesc"),
       icon: RefreshCw,
-      color: "bg-[#63503e]/10 text-[#63503e] border-[#d8c8af]",
-      badge: "Next Season",
+      badge: t("badgeNextSeason"),
     },
   ];
 
   if (compact) {
     return (
-      <div className="rounded-xl border border-[#d8c8af] bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between pb-3 border-b border-[#ede3d4] mb-3">
+      <div className="border border-[#e5e0d8] bg-[#faf8f5] p-4 text-xs">
+        <div className="flex items-center justify-between pb-2.5 border-b border-[#e5e0d8] mb-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-[#2d7a46] animate-ping" />
-            <h4 className="text-sm font-bold text-[#2e1f10] uppercase tracking-wide">
+            <span className="h-2 w-2 rounded-full bg-[#236338]" />
+            <h4 className="font-bold text-[#1c1917] uppercase tracking-wider text-[11px]">
               {t("workflowTitle")}
             </h4>
           </div>
-          <span className="text-xs font-semibold text-[#63503e] bg-[#f3ede2] px-2.5 py-1 rounded-full">
-            8-Step Cycle
+          <span className="text-[11px] font-semibold text-[#6e6255]">
+            {t("workflowFeedbackLoop")}
           </span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
@@ -103,26 +95,26 @@ export function WorkflowBanner({ compact = false }) {
             return (
               <div
                 key={s.id}
-                className={`flex flex-col p-2.5 rounded-lg border text-left transition-all ${
+                className={`flex flex-col p-2 border transition-colors cursor-pointer ${
                   activeStep === idx
-                    ? "border-[#2d7a46] bg-[#eaf5ee] shadow-sm"
-                    : "border-[#e5dcce] bg-[#fcfaf6] hover:bg-white"
+                    ? "border-[#236338] bg-white"
+                    : "border-[#e5e0d8] bg-white hover:bg-[#faf8f5]"
                 }`}
                 onClick={() => setActiveStep(idx)}
                 role="button"
                 tabIndex={0}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-bold text-[#63503e]">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[10px] font-bold text-[#6e6255]">
                     #{idx + 1}
                   </span>
-                  <Icon className="h-4 w-4 text-[#2d7a46]" />
+                  <Icon className="h-3.5 w-3.5 text-[#236338]" />
                 </div>
-                <span className="text-xs font-bold text-[#2e1f10] line-clamp-1">
+                <span className="text-[11px] font-bold text-[#1c1917] line-clamp-1">
                   {s.title.split(".")[1] || s.title}
                 </span>
-                <span className="text-[10px] text-[#63503e] line-clamp-2 mt-0.5">
-                  {s.desc}
+                <span className="text-[10px] text-[#6e6255] line-clamp-1 mt-0.5">
+                  {s.badge}
                 </span>
               </div>
             );
@@ -133,26 +125,26 @@ export function WorkflowBanner({ compact = false }) {
   }
 
   return (
-    <section className="relative my-8 rounded-2xl border-2 border-[#d8c8af] bg-white p-6 sm:p-8 shadow-sm overflow-hidden">
-      {/* Background soft soil tint */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-[#eaf5ee]/50 rounded-full blur-3xl -z-10 pointer-events-none" />
-
+    <div className="border border-[#e5e0d8] bg-[#faf8f5] p-5 text-xs">
       {/* Header */}
-      <div className="max-w-3xl mb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eaf5ee] border border-[#98cfa7] text-[#236338] text-xs font-bold mb-2">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin" style={{ animationDuration: "8s" }} />
-          <span>Closed-Loop Core Workflow</span>
+      <div className="mb-4 pb-2.5 border-b border-[#e5e0d8]">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[#236338] uppercase tracking-wider text-[11px]">
+              {t("workflowCycleHeader")}
+            </span>
+            <span className="text-[#6e6255]">/</span>
+            <span className="text-[#6e6255] text-[11px]">{t("workflowProtocol")}</span>
+          </div>
+          <span className="text-[11px] text-[#6e6255]">{t("workflowCycleDesc")}</span>
         </div>
-        <h3 className="text-xl sm:text-2xl font-bold text-[#2e1f10] tracking-tight">
+        <h3 className="text-base font-bold text-[#1c1917] mt-1">
           {t("workflowTitle")}
         </h3>
-        <p className="text-sm sm:text-base text-[#63503e] mt-1">
-          {t("workflowSubtitle")}
-        </p>
       </div>
 
       {/* Interactive 8-Step Visual Chain */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 relative">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
         {steps.map((step, index) => {
           const Icon = step.icon;
           const isSelected = activeStep === index;
@@ -160,37 +152,35 @@ export function WorkflowBanner({ compact = false }) {
             <div
               key={step.id}
               onClick={() => setActiveStep(index)}
-              className={`group relative flex flex-col justify-between p-3.5 rounded-xl border transition-all cursor-pointer ${
+              className={`flex flex-col justify-between p-3 border transition-colors cursor-pointer ${
                 isSelected
-                  ? "border-[#2d7a46] bg-[#eaf5ee] shadow-md ring-2 ring-[#2d7a46]/20 -translate-y-1"
-                  : "border-[#e5dcce] bg-[#fcfaf6] hover:border-[#d8c8af] hover:bg-white"
+                  ? "border-[#236338] bg-white shadow-2xs"
+                  : "border-[#e5e0d8] bg-white hover:bg-[#faf8f5]"
               }`}
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold text-[#63503e] bg-[#ede3d4] px-2 py-0.5 rounded-md">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[10px] font-bold text-[#6e6255]">
                     0{index + 1}
                   </span>
-                  <div className={`p-1.5 rounded-lg border ${step.color}`}>
-                    <Icon className="h-4 w-4" />
-                  </div>
+                  <Icon className="h-3.5 w-3.5 text-[#236338]" />
                 </div>
 
-                <h4 className="text-xs sm:text-sm font-bold text-[#2e1f10] group-hover:text-[#236338] transition-colors leading-tight">
+                <h4 className="text-[11px] font-bold text-[#1c1917] leading-tight">
                   {step.title}
                 </h4>
 
-                <p className="text-[11px] text-[#63503e] mt-1 line-clamp-3 leading-snug">
+                <p className="text-[10px] text-[#574d42] mt-1 line-clamp-2 leading-snug">
                   {step.desc}
                 </p>
               </div>
 
-              <div className="mt-3 pt-2 border-t border-[#ede3d4]/70 flex items-center justify-between">
-                <span className="text-[10px] font-semibold text-[#2d7a46] bg-white px-2 py-0.5 rounded border border-[#d8c8af]/60">
+              <div className="mt-2.5 pt-1.5 border-t border-[#f0ece5] flex items-center justify-between">
+                <span className="text-[9px] font-semibold text-[#236338]">
                   {step.badge}
                 </span>
                 {index < 7 && (
-                  <ChevronRight className="h-3.5 w-3.5 text-[#d8c8af] hidden lg:block" />
+                  <ChevronRight className="h-3 w-3 text-[#d5cebf] hidden lg:block" />
                 )}
               </div>
             </div>
@@ -199,23 +189,20 @@ export function WorkflowBanner({ compact = false }) {
       </div>
 
       {/* Active Step Highlight Details */}
-      <div className="mt-6 rounded-xl border border-[#98cfa7] bg-[#eaf5ee] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="mt-3.5 p-3 bg-white border border-[#d5cebf] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#2d7a46] text-white font-bold">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#236338] text-white font-bold text-xs rounded-sm">
             {activeStep + 1}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#236338] uppercase tracking-wider">
-                Active Cycle Stage
-              </span>
-              <span className="text-xs text-[#63503e]">·</span>
-              <span className="text-xs font-semibold text-[#2e1f10]">
-                {steps[activeStep].badge}
-              </span>
+              <strong className="text-[#1c1917] text-xs">
+                {steps[activeStep].title}
+              </strong>
+              <span className="text-[#6e6255] text-[10px]">({steps[activeStep].badge})</span>
             </div>
-            <p className="text-sm font-semibold text-[#2e1f10] mt-0.5">
-              {steps[activeStep].title}: <span className="font-normal text-[#63503e]">{steps[activeStep].desc}</span>
+            <p className="text-[11px] text-[#574d42] mt-0.5">
+              {steps[activeStep].desc}
             </p>
           </div>
         </div>
@@ -224,20 +211,19 @@ export function WorkflowBanner({ compact = false }) {
           <button
             type="button"
             onClick={() => setActiveStep((prev) => (prev > 0 ? prev - 1 : 7))}
-            className="px-3 py-1.5 text-xs font-semibold rounded-md border border-[#d8c8af] bg-white text-[#2e1f10] hover:bg-[#f3ede2]"
+            className="px-2.5 py-1 text-xs border border-[#d5cebf] bg-white text-[#1c1917] hover:bg-[#faf8f5] transition-colors cursor-pointer"
           >
-            ← Previous
+            {t("btnPrev")}
           </button>
           <button
             type="button"
             onClick={() => setActiveStep((prev) => (prev < 7 ? prev + 1 : 0))}
-            className="px-3 py-1.5 text-xs font-semibold rounded-md bg-[#2d7a46] text-white hover:bg-[#236338]"
+            className="px-2.5 py-1 text-xs bg-[#236338] text-white hover:bg-[#1a4a2b] transition-colors cursor-pointer shadow-2xs"
           >
-            Next Step →
+            {t("btnNext")}
           </button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
-

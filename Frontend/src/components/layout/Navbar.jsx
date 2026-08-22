@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { JalSaarthiLogo } from "../common/JalSaarthiLogo";
 import { Droplets, Menu, ArrowUpRight, BarChart3, Info, BookOpen, Layers } from "lucide-react";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -30,24 +31,9 @@ export function Navbar() {
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="flex items-center gap-2.5 rounded-md text-[#022b17] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#60a77e] focus-visible:ring-offset-2"
+            className="flex items-center rounded-md transition-opacity hover:opacity-90 focus-visible:outline-none"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded bg-[#60a77e] text-white font-bold shadow-sm">
-              <Droplets className="h-5 w-5" />
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold tracking-tight text-[#022b17] text-base sm:text-lg">
-                  CGWB Groundwater PS
-                </span>
-                <Badge variant="water" className="hidden sm:inline-flex text-[10px] py-0 px-1.5 font-medium">
-                  Pilot Platform
-                </Badge>
-              </div>
-              <span className="text-[11px] text-[#4b6656] hidden md:block">
-                Central Ground Water Prediction System
-              </span>
-            </div>
+            <JalSaarthiLogo variant="light" size="md" />
           </Link>
         </div>
 

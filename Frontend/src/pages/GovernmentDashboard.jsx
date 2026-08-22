@@ -1,41 +1,36 @@
 import React, { useState, useMemo } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuthRole } from "../context/AuthRoleContext";
-import { StatusBadge } from "../components/common/StatusBadge";
-import { WorkflowBanner } from "../components/common/WorkflowBanner";
 import {
   VILLAGES_GIS_DATA,
   GOVERNMENT_SCHEMES,
   INITIAL_FARMERS_DATA
 } from "../lib/platformData";
 import {
-  Building2,
-  MapPin,
-  Filter,
   Download,
   Search,
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  Layers,
-  ArrowUpDown,
-  ExternalLink,
-  ShieldCheck,
-  TrendingDown,
-  Users,
-  Sprout,
-  Activity,
-  FileSpreadsheet,
   X,
-  Info
+  ArrowRight,
+  Check
 } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
 
 export function GovernmentDashboard() {
-  const { t } = useLanguage();
+  const {
+    t,
+    translateFarmer,
+    translateVillage,
+    translateDistrict,
+    translateLand,
+    translateScheme,
+    translateCrop,
+    translateIrrigation,
+    translateRisk,
+    translateStatus
+  } = useLanguage();
   const { currentUser } = useAuthRole();
+
+  // Active view tab: 'overview' | 'gis' | 'blocks' | 'schemes' | 'farmers'
+  const [activeTab, setActiveTab] = useState("overview");
 
   // Filters for GIS Map
   const [mapDistrictFilter, setMapDistrictFilter] = useState("all");
@@ -48,13 +43,14 @@ export function GovernmentDashboard() {
   const [tableDistrictFilter, setTableDistrictFilter] = useState("all");
   const [tableRiskFilter, setTableRiskFilter] = useState("all");
   const [tablePriorityFilter, setTablePriorityFilter] = useState("all");
-  const [sortOrder, setSortOrder] = useState("desc"); // 'desc' | 'asc' by Sustainability score
+  const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
+  const itemsPerPage = 8;
 
   // Selected Scheme for Modal Details
   const [selectedScheme, setSelectedScheme] = useState(null);
   const [exportNotification, setExportNotification] = useState(false);
+  const [disburseToast, setDisburseToast] = useState(false);
 
   // Filtered GIS Villages
   const filteredVillages = useMemo(() => {
@@ -82,7 +78,6 @@ export function GovernmentDashboard() {
       const matchRisk =
         tableRiskFilter === "all" || farmer.groundwaterRisk === tableRiskFilter;
 
-      // Rule: Score > 75 = High, 50-75 = Medium, <50 = Low
       const calculatedPriority =
         farmer.sustainabilityScore > 75
           ? "high"
@@ -121,12 +116,14 @@ export function GovernmentDashboard() {
     );
 
     return {
+      totalVillages: VILLAGES_GIS_DATA.length,
       criticalVillages: criticalCount,
       watchVillages: watchCount,
-      farmersIntervention: farmersIntervention * 45, // Scaled for demo region
+      farmersIntervention: farmersIntervention * 45,
       activeSchemes: GOVERNMENT_SCHEMES.length,
       highPriorityFarmers: highPriorityCount * 38,
       avgSustainabilityScore: avgScore,
+      totalBudget: "₹357.5 Cr"
     };
   }, []);
 
@@ -136,16 +133,15 @@ export function GovernmentDashboard() {
     setTimeout(() => setExportNotification(false), 4500);
 
     const headers = [
-      "Farm ID",
-      "Farmer Name",
+      t("colGovFarmId"),
+      t("colGovFarmerName"),
       "Village",
       "District",
-      "Groundwater Risk",
-      "Sustainability Score",
-      "Priority",
-      "Recommended Irrigation",
-      "Eligible Scheme",
-      "Adoption Status"
+      t("colGovRisk"),
+      t("colGovScore"),
+      t("colGovRecommendation"),
+      t("colGovDisburse"),
+      t("colAuditorStatus")
     ];
 
     const rows = filteredFarmers.map((f) => [
@@ -155,7 +151,6 @@ export function GovernmentDashboard() {
       `"${f.district}"`,
       f.groundwaterRisk,
       f.sustainabilityScore,
-      f.sustainabilityScore > 75 ? "HIGH (>75)" : f.sustainabilityScore >= 50 ? "MEDIUM (50-75)" : "LOW (<50)",
       `"${f.recommendedIrrigation}"`,
       `"${f.scheme}"`,
       f.adoptionStatus
@@ -168,817 +163,821 @@ export function GovernmentDashboard() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `JalDrishti_Prioritized_Farmers_${new Date().toISOString().slice(0,10)}.csv`);
+    link.setAttribute("download", `JalSaarthi_Statewide_Prioritized_Farmers_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
-  return (
-    <div className="min-h-screen bg-[#fcfaf6] text-[#2e1f10] pb-20">
-      
-      {/* Top Banner */}
-      <div className="border-b border-[#e5dcce] bg-white px-4 sm:px-6 lg:px-8 py-6 shadow-2xs">
-        <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#b87009] text-white">
-                <Building2 className="h-4 w-4" />
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#2e1f10]">
-                {t("govDashTitle")}
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-[#63503e] mt-1">
-              {t("govDashSubtitle")} · Logged in as <span className="font-bold text-[#2e1f10]">{currentUser?.name || "State Nodal Officer"}</span>
-            </p>
-          </div>
+  const handleDisburseTranche = () => {
+    setDisburseToast(true);
+    setTimeout(() => setDisburseToast(false), 4500);
+  };
 
-          <div className="flex items-center gap-3">
-            <Button
-              onClick={handleExportCsv}
-              className="gap-2 bg-[#2d7a46] hover:bg-[#236338] text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs"
-            >
-              <Download className="h-4 w-4" />
-              <span>{t("btnExportCsv")}</span>
-            </Button>
+  const handleAttentionAction = (actionKey) => {
+    if (actionKey === "dark_zones") {
+      setActiveTab("blocks");
+    } else if (actionKey === "target_farmers") {
+      setTableRiskFilter("critical");
+      setTableDistrictFilter("all");
+      setSearchTerm("");
+      setActiveTab("farmers");
+    } else if (actionKey === "disburse_grants") {
+      setActiveTab("schemes");
+    } else if (actionKey === "review_vwsp") {
+      setActiveTab("gis");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#fcfaf6] text-[#1c1917] pb-24 text-left font-sans antialiased text-xs">
+      
+      {/* Top Header Bar */}
+      <header className="border-b border-[#0f2717] bg-[#163821] text-white sticky top-0 z-30 shadow-xs">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16 gap-4">
+            
+            {/* Primary Navigation — Clean Text-Only Tabs */}
+            <nav className="flex items-center gap-2 sm:gap-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab("overview")}
+                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "overview"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                {t("tabOverview")}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("gis")}
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "gis"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                <span>{t("govTabGis")}</span>
+                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                  activeTab === "gis" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                }`}>
+                  {VILLAGES_GIS_DATA.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("blocks")}
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "blocks"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                <span>{t("govCardCriticalVillages")}</span>
+                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                  activeTab === "blocks" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                }`}>
+                  {stats.criticalVillages} Critical
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("schemes")}
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "schemes"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                <span>{t("govTabBudget")}</span>
+                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                  activeTab === "schemes" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                }`}>
+                  {GOVERNMENT_SCHEMES.length}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("farmers")}
+                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "farmers"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                {t("govTabPrioritization")}
+              </button>
+            </nav>
+
+            {/* Right: Actions on Navbar */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="h-8 px-3.5 border border-white/20 bg-white/10 text-xs font-semibold text-white hover:bg-white/20 rounded-sm transition-colors cursor-pointer"
+              >
+                <span className="hidden sm:inline">{t("govExportCsvBtn")}</span>
+                <span className="sm:hidden">CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDisburseTranche}
+                className="h-8 px-3.5 bg-[#236338] hover:bg-[#1a4a2b] border border-[#98cfa7]/40 text-white text-xs font-semibold rounded-sm transition-colors cursor-pointer shadow-2xs"
+              >
+                <span>+ {t("btnDisburseSubsidy")}</span>
+              </button>
+            </div>
+
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Export Notification Toast */}
+      {/* Notifications */}
       {exportNotification && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-4 shadow-xl text-[#236338] flex items-center gap-3 animate-in slide-in-from-bottom-5">
-          <CheckCircle2 className="h-5 w-5 shrink-0 text-[#2d7a46]" />
+        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3.5 text-[#236338] text-xs flex items-center gap-3 shadow-xl rounded-sm">
+          <Check className="h-4 w-4 shrink-0 text-[#236338]" />
           <div>
-            <div className="text-xs font-bold">{t("alertExportStarted")}</div>
-            <div className="text-[11px] text-[#63503e]">Generated official CSV report based on current filters.</div>
+            <div className="font-bold">{t("alertExportStarted")}</div>
+            <div className="text-[11px] text-[#4b6656]">{t("alertExportStarted")}</div>
           </div>
-          <button
-            type="button"
-            onClick={() => setExportNotification(false)}
-            className="ml-2 text-[#63503e] hover:text-[#2e1f10]"
-          >
+          <button type="button" onClick={() => setExportNotification(false)} className="text-[#6e6255] hover:text-[#1c1917] cursor-pointer">
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        
-        {/* Compact Workflow Status Indicator */}
-        <WorkflowBanner compact={true} />
-
-        {/* 1. Dashboard Overview Cards */}
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          
-          <div className="rounded-xl border border-[#f3a5a0] bg-[#fdf0ef] p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#b3261e]">
-                {t("govCardCriticalVillages")}
-              </span>
-              <AlertCircle className="h-4 w-4 text-[#b3261e]" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#b3261e] mt-2">
-              {stats.criticalVillages}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              Water Depth &gt; 35m
-            </div>
+      {disburseToast && (
+        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3.5 text-[#236338] text-xs flex items-center gap-3 shadow-xl rounded-sm">
+          <Check className="h-4 w-4 shrink-0 text-[#236338]" />
+          <div>
+            <div className="font-bold">{t("disburseModalTitle")}</div>
+            <div className="text-[11px] text-[#4b6656]">{t("alertDisburseSuccess")}</div>
           </div>
+          <button type="button" onClick={() => setDisburseToast(false)} className="text-[#6e6255] hover:text-[#1c1917] cursor-pointer">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
 
-          <div className="rounded-xl border border-[#f3cc8a] bg-[#fef6e9] p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#b87009]">
-                {t("govCardHighRiskVillages")}
-              </span>
-              <AlertTriangle className="h-4 w-4 text-[#b87009]" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#b87009] mt-2">
-              {stats.watchVillages}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              Watch & Stressed
-            </div>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
+
+        {/* ========================================================================= */}
+        {/* TAB 1: OVERVIEW — High-Signal Executive Triage */}
+        {/* ========================================================================= */}
+        {activeTab === "overview" && (
+          <div className="space-y-8">
+            
+            {/* 1. REQUIRES ATTENTION — Top 4 State Actions */}
+            <section className="border-b border-[#e5e0d8] pb-7">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
+                  {t("urgentAttentionTitle")}
+                </h2>
+                <span className="text-[11px] text-[#6e6255]">
+                  4 administrative directives
+                </span>
+              </div>
+
+              <div className="divide-y divide-[#f0ece5] text-xs">
+                {/* Row 1 */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#b3261e] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#b3261e] shrink-0">6 Blocks</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("govStatCriticalVillages")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("dark_zones")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("btnInspectWard")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Row 2 */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#b3261e] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#b3261e] shrink-0">2,840 Farmers</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("govCardFarmersIntervention")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("target_farmers")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("govTabPrioritization")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Row 3 */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#b87009] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#b87009] shrink-0">34 Subsidies</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("govCardActiveSchemes")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("disburse_grants")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("btnDisburseSubsidy")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Row 4 */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#1b5e91] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#1b5e91] shrink-0">12 Panchayats</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("govStatAvgSustainability")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("review_vwsp")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("govTabGis")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. PERFORMANCE METRIC STRIP */}
+            <section className="border-b border-[#e5e0d8] pb-7">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-3">
+                {t("govDashSubtitle")}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-0 lg:divide-x lg:divide-[#e5e0d8] py-1">
+                <div className="lg:pr-4">
+                  <div className="text-xs text-[#6e6255]">{t("govCardCriticalVillages")}</div>
+                  <div className="text-lg font-bold text-[#b3261e] mt-0.5">
+                    {stats.criticalVillages} / {stats.totalVillages} <span className="text-xs font-normal text-[#6e6255]">(50.0%)</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("govCardHighRiskVillages")}</div>
+                  <div className="text-lg font-bold text-[#b87009] mt-0.5">
+                    {stats.watchVillages} / {stats.totalVillages} <span className="text-xs font-normal text-[#6e6255]">(33.3%)</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("govCardFarmersIntervention")}</div>
+                  <div className="text-lg font-bold text-[#1c1917] mt-0.5">
+                    {stats.farmersIntervention.toLocaleString()} <span className="text-xs font-normal text-[#6e6255]">Targeted</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("govCardActiveSchemes")}</div>
+                  <div className="text-lg font-bold text-[#1b5e91] mt-0.5">
+                    {stats.activeSchemes} Schemes <span className="text-xs font-normal text-[#6e6255]">({stats.totalBudget})</span>
+                  </div>
+                </div>
+
+                <div className="lg:pl-4">
+                  <div className="text-xs text-[#6e6255]">{t("govCardAvgSustainabilityScore")}</div>
+                  <div className="text-lg font-bold text-[#236338] mt-0.5">
+                    {stats.avgSustainabilityScore} / 100 <span className="text-xs font-normal text-[#236338]">(Grade B+)</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. PRIORITY BLOCK DEPLETION */}
+            <section className="border-b border-[#e5e0d8] pb-7">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
+                    {t("govGisTitle")}
+                  </h2>
+                  <p className="text-[11px] text-[#6e6255]">
+                    {t("govGisSelectVillageNotice")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("blocks")}
+                  className="action-link cursor-pointer"
+                >
+                  <span>{t("govCardCriticalVillages")}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+
+              <div className="overflow-x-auto border border-[#e5e0d8]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
+                    <tr>
+                      <th className="px-4 py-2.5">{t("govColDistrict")}</th>
+                      <th className="px-4 py-2.5">{t("govGisWaterTableDepth")}</th>
+                      <th className="px-4 py-2.5">{t("govGisDepletionRate")}</th>
+                      <th className="px-4 py-2.5">{t("govColRisk")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("govColAction")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f0ece5] bg-white">
+                    {VILLAGES_GIS_DATA.slice(0, 6).map((vil) => (
+                      <tr
+                        key={vil.id}
+                        onClick={() => {
+                          setSelectedVillage(vil);
+                          setActiveTab("gis");
+                        }}
+                        className="hover:bg-[#faf8f5] transition-colors cursor-pointer"
+                      >
+                        <td className="px-4 py-3 font-bold text-[#1c1917]">
+                          {translateVillage(vil.name)} ({translateDistrict(vil.district)})
+                        </td>
+                        <td className={`px-4 py-3 font-bold ${vil.risk === "critical" ? "text-[#b3261e]" : "text-[#b87009]"}`}>
+                          {vil.depth} m
+                        </td>
+                        <td className="px-4 py-3 font-medium text-[#b3261e]">
+                          {vil.depletionRate}
+                        </td>
+                        <td className="px-4 py-3">
+                          {vil.risk === "critical" ? (
+                            <span className="font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
+                          ) : (
+                            <span className="font-bold text-[#b87009]">● {translateRisk("watch")}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedVillage(vil);
+                              setActiveTab("gis");
+                            }}
+                            className="action-link-sm cursor-pointer"
+                          >
+                            <span>{t("btnInspectWard")}</span>
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
           </div>
+        )}
 
-          <div className="rounded-xl border border-[#d8c8af] bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#63503e]">
-                {t("govCardFarmersIntervention")}
-              </span>
-              <Users className="h-4 w-4 text-[#1b5e91]" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#1b5e91] mt-2">
-              {stats.farmersIntervention.toLocaleString()}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              Over-extracting
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#d8c8af] bg-white p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#63503e]">
-                {t("govCardActiveSchemes")}
-              </span>
-              <Sprout className="h-4 w-4 text-[#2d7a46]" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#2d7a46] mt-2">
-              0{stats.activeSchemes}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              PMKSY, MICADA, SMAM
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#f3a5a0] bg-[#fdf0ef] p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#b3261e]">
-                {t("govCardHighPriorityFarmers")}
-              </span>
-              <ShieldCheck className="h-4 w-4 text-[#b3261e]" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#b3261e] mt-2">
-              {stats.highPriorityFarmers.toLocaleString()}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              Score &gt; 75 Need
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#98cfa7] bg-[#eaf5ee] p-4 shadow-2xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#236338]">
-                {t("govCardAvgSustainabilityScore")}
-              </span>
-              <Activity className="h-4 w-4 text-[#2d7a46]" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[#236338] mt-2">
-              {stats.avgSustainabilityScore}<span className="text-base font-bold text-[#63503e]">/100</span>
-            </div>
-            <div className="text-[11px] text-[#236338] mt-1 font-semibold">
-              Statewide Baseline
-            </div>
-          </div>
-
-        </section>
-
-        {/* 2. GIS Groundwater Map Section */}
-        <section className="rounded-2xl border-2 border-[#d8c8af] bg-white p-6 shadow-sm">
-          
-          {/* Header & Controls */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#ede3d4]">
-            <div>
-              <div className="flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-[#2d7a46]" />
-                <h2 className="text-xl sm:text-2xl font-bold text-[#2e1f10]">
+        {/* ========================================================================= */}
+        {/* TAB 2: GIS AQUIFER MAP */}
+        {/* ========================================================================= */}
+        {activeTab === "gis" && (
+          <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e5e0d8]">
+              <div>
+                <h2 className="text-base font-bold text-[#1c1917]">
                   {t("govGisTitle")}
                 </h2>
+                <p className="text-xs text-[#6e6255] mt-0.5">
+                  {t("govGisSubtitle")}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-[#63503e] mt-0.5">
-                {t("govGisSubtitle")} · {t("govGisSelectVillageNotice")}
+
+              <div className="flex items-center gap-2">
+                <select
+                  value={mapDistrictFilter}
+                  onChange={(e) => setMapDistrictFilter(e.target.value)}
+                  className="border border-[#d5cebf] bg-white px-2.5 py-1.5 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                >
+                  <option value="all">{t("filterDistrict")}</option>
+                  <option value="Kurukshetra">Kurukshetra</option>
+                  <option value="Karnal">Karnal</option>
+                  <option value="Sirsa">Sirsa</option>
+                  <option value="Hisar">Hisar</option>
+                  <option value="Ludhiana">Ludhiana (Punjab)</option>
+                </select>
+
+                <select
+                  value={mapRiskFilter}
+                  onChange={(e) => setMapRiskFilter(e.target.value)}
+                  className="border border-[#d5cebf] bg-white px-2.5 py-1.5 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                >
+                  <option value="all">{t("filterRisk")}</option>
+                  <option value="critical">🔴 {translateRisk("critical")}</option>
+                  <option value="watch">🟡 {translateRisk("watch")}</option>
+                  <option value="good">🟢 {translateRisk("good")}</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* GIS Canvas */}
+              <div className="lg:col-span-8 relative border border-[#e5e0d8] bg-[#faf8f5] p-4 flex flex-col justify-between min-h-[420px] overflow-hidden">
+                <div className="absolute top-3 left-3 z-20 flex flex-col gap-1 rounded border border-[#e5e0d8] bg-white/95 p-2 text-[11px] shadow-2xs">
+                  <span className="font-bold text-[#1c1917]">{t("govGisLegendCrit")}</span>
+                  <span className="text-[#b3261e] font-semibold">{t("govGisLegendCritical")}</span>
+                  <span className="text-[#b87009] font-semibold">{t("govGisLegendWatch")}</span>
+                  <span className="text-[#236338] font-semibold">{t("govGisLegendGood")}</span>
+                </div>
+
+                <div className="w-full h-full flex items-center justify-center py-4">
+                  <svg viewBox="100 50 480 280" className="w-full h-full max-h-[380px] select-none">
+                    <path
+                      d="M 120 70 Q 250 50 400 60 Q 550 70 560 220 Q 400 330 200 320 Q 110 250 120 70 Z"
+                      fill="#f0ece5"
+                      stroke="#d5cebf"
+                      strokeWidth="2"
+                      strokeDasharray="4 2"
+                    />
+                    <path d="M 330 60 Q 380 180 430 310" fill="none" stroke="#91c4e6" strokeWidth="3" opacity="0.8" />
+                    <path d="M 130 90 Q 220 180 270 310" fill="none" stroke="#91c4e6" strokeWidth="2.5" strokeDasharray="3 2" opacity="0.6" />
+
+                    {filteredVillages.map((vil) => {
+                      const isSelected = selectedVillage?.id === vil.id;
+                      const fillColor = vil.risk === "critical" ? "#fdf0ef" : vil.risk === "watch" ? "#fef6e9" : "#eaf5ee";
+                      const strokeColor = vil.risk === "critical" ? "#b3261e" : vil.risk === "watch" ? "#b87009" : "#236338";
+
+                      return (
+                        <g
+                          key={vil.id}
+                          onClick={() => setSelectedVillage(vil)}
+                          onMouseEnter={() => setHoveredVillage(vil)}
+                          onMouseLeave={() => setHoveredVillage(null)}
+                          className="cursor-pointer"
+                        >
+                          <path
+                            d={vil.polygon}
+                            fill={fillColor}
+                            stroke={isSelected ? "#1c1917" : strokeColor}
+                            strokeWidth={isSelected ? "3" : "1.5"}
+                          />
+                          <circle cx={vil.x} cy={vil.y} r={isSelected ? "5.5" : "4"} fill={strokeColor} stroke="#ffffff" strokeWidth="1.5" />
+                          <text x={vil.x} y={vil.y - 7} fontSize="10" fontWeight="bold" textAnchor="middle" fill="#1c1917">
+                            {vil.name}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+
+                <div className="text-[10px] text-[#6e6255] text-center italic">
+                  {t("footerAlignment")}
+                </div>
+              </div>
+
+              {/* Village Dossier Panel */}
+              <div className="lg:col-span-4 border border-[#e5e0d8] bg-[#faf8f5] p-4 flex flex-col justify-between text-xs">
+                <div>
+                  <div className="flex items-center justify-between pb-2 border-b border-[#e5e0d8] mb-3">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#6e6255]">
+                      {t("govGisVillageDetails")}
+                    </span>
+                    {selectedVillage.risk === "critical" ? (
+                      <span className="font-bold text-[#b3261e]">● {translateRisk("critical")}</span>
+                    ) : (
+                      <span className="font-bold text-[#b87009]">● {translateRisk("watch")}</span>
+                    )}
+                  </div>
+
+                  <h3 className="text-lg font-bold text-[#1c1917]">{translateVillage(selectedVillage.name)}</h3>
+                  <div className="text-xs text-[#6e6255]">{translateDistrict(selectedVillage.district)} District, {translateDistrict(selectedVillage.state)}</div>
+
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="flex justify-between py-1 border-b border-[#f0ece5]">
+                      <span className="text-[#6e6255]">{t("govGisWaterTableDepth")}:</span>
+                      <strong className="text-[#1c1917]">{selectedVillage.depth} m bgl</strong>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#f0ece5]">
+                      <span className="text-[#6e6255]">{t("govGisDepletionRate")}:</span>
+                      <strong className="text-[#b3261e]">{selectedVillage.depletionRate}</strong>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#f0ece5]">
+                      <span className="text-[#6e6255]">{t("govGisAquiferType")}:</span>
+                      <strong className="text-[#1c1917]">{selectedVillage.aquiferType}</strong>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#f0ece5]">
+                      <span className="text-[#6e6255]">{t("govGisTargetFarmers")}:</span>
+                      <strong className="text-[#1c1917]">{selectedVillage.totalFarmers} ({selectedVillage.auditedFarmers} {t("statusAdopted")})</strong>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-[#6e6255]">{t("govGisVillageScore")}:</span>
+                      <strong className="text-[#236338]">{selectedVillage.priorityScore} / 100</strong>
+                    </div>
+
+                    <div className="pt-2 border-t border-[#f0ece5]">
+                      <span className="text-[11px] font-bold text-[#6e6255]">{t("colGovRecommendation")}:</span>
+                      <p className="text-xs font-semibold text-[#236338] mt-0.5">{translateIrrigation(selectedVillage.recommendedMethod)}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 pt-2.5 border-t border-[#e5e0d8]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTableDistrictFilter(selectedVillage.district);
+                      setSearchTerm(selectedVillage.name);
+                      setActiveTab("farmers");
+                    }}
+                    className="action-link w-full justify-center cursor-pointer"
+                  >
+                    <span>{t("govTabPrioritization")} ({translateVillage(selectedVillage.name)})</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 3: PRIORITY BLOCKS */}
+        {/* ========================================================================= */}
+        {activeTab === "blocks" && (
+          <section className="space-y-4">
+            <div className="pb-3 border-b border-[#e5e0d8]">
+              <h2 className="text-base font-bold text-[#1c1917]">
+                {t("govCardCriticalVillages")}
+              </h2>
+              <p className="text-xs text-[#6e6255] mt-0.5">
+                {t("govAlgFormula")}
               </p>
             </div>
 
-            {/* Map Filters */}
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={mapDistrictFilter}
-                onChange={(e) => setMapDistrictFilter(e.target.value)}
-                className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-1.5 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-              >
-                <option value="all">{t("filterDistrict")}</option>
-                <option value="Kurukshetra">Kurukshetra</option>
-                <option value="Karnal">Karnal</option>
-                <option value="Sirsa">Sirsa</option>
-                <option value="Hisar">Hisar</option>
-                <option value="Ludhiana">Ludhiana (Punjab)</option>
-              </select>
-
-              <select
-                value={mapRiskFilter}
-                onChange={(e) => setMapRiskFilter(e.target.value)}
-                className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-1.5 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-              >
-                <option value="all">{t("filterRisk")}</option>
-                <option value="critical">🔴 {t("statusCritical")}</option>
-                <option value="watch">🟡 {t("statusWatch")}</option>
-                <option value="good">🟢 {t("statusGood")}</option>
-              </select>
+            <div className="overflow-x-auto border border-[#e5e0d8]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
+                  <tr>
+                    <th className="px-3.5 py-2.5">{t("colGovRank")}</th>
+                    <th className="px-3.5 py-2.5">{t("govColDistrict")}</th>
+                    <th className="px-3.5 py-2.5">{t("filterDistrict")}</th>
+                    <th className="px-3.5 py-2.5">{t("govGisWaterTableDepth")}</th>
+                    <th className="px-3.5 py-2.5">{t("govGisDepletionRate")}</th>
+                    <th className="px-3.5 py-2.5">{t("govGisAquiferType")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovScore")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovRecommendation")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0ece5] bg-white">
+                  {[...VILLAGES_GIS_DATA].sort((a, b) => b.priorityScore - a.priorityScore).map((v, idx) => (
+                    <tr key={v.id} className="hover:bg-[#faf8f5] transition-colors">
+                      <td className="px-3.5 py-3 font-mono font-bold text-[#6e6255]">#{idx + 1}</td>
+                      <td className="px-3.5 py-3 font-bold text-[#1c1917]">{translateVillage(v.name)}</td>
+                      <td className="px-3.5 py-3 text-[#574d42]">{translateDistrict(v.district)}</td>
+                      <td className={`px-3.5 py-3 font-bold ${v.risk === "critical" ? "text-[#b3261e]" : "text-[#b87009]"}`}>{v.depth} m</td>
+                      <td className="px-3.5 py-3 text-[#b3261e] font-medium">{v.depletionRate}</td>
+                      <td className="px-3.5 py-3 text-[#574d42]">{v.aquiferType}</td>
+                      <td className="px-3.5 py-3 font-bold text-[#236338]">{v.priorityScore} / 100</td>
+                      <td className="px-3.5 py-3 font-semibold text-[#1c1917]">{translateIrrigation(v.recommendedMethod)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          </section>
+        )}
 
-          {/* Map + Detail Inspection Grid */}
-          <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            {/* GIS SVG Canvas Map (8 Cols) */}
-            <div className="lg:col-span-8 relative rounded-xl border border-[#d8c8af] bg-[#fcfaf6] p-4 flex flex-col justify-between min-h-[420px] overflow-hidden">
-              
-              {/* Map Legend Overlay */}
-              <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5 rounded-lg border border-[#d8c8af] bg-white/95 p-2.5 text-[11px] shadow-sm backdrop-blur-xs">
-                <span className="font-bold text-[#2e1f10]">Groundwater Legend</span>
-                <div className="flex items-center gap-1.5 text-[#b3261e] font-semibold">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#b3261e]" />
-                  <span>{t("govGisLegendCritical")}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[#b87009] font-semibold">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#b87009]" />
-                  <span>{t("govGisLegendWatch")}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[#236338] font-semibold">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#2d7a46]" />
-                  <span>{t("govGisLegendGood")}</span>
-                </div>
-              </div>
-
-              {/* Hover Tooltip Overlay */}
-              {hoveredVillage && (
-                <div
-                  className="absolute z-30 pointer-events-none rounded-lg border border-[#d8c8af] bg-white p-2 text-xs shadow-md animate-in fade-in"
-                  style={{
-                    left: `${Math.min(hoveredVillage.x - 20, 360)}px`,
-                    top: `${Math.max(hoveredVillage.y - 65, 10)}px`,
-                  }}
-                >
-                  <div className="font-bold text-[#2e1f10]">{hoveredVillage.name} ({hoveredVillage.district})</div>
-                  <div className="text-[11px] text-[#63503e]">
-                    Depth: <span className="font-bold text-[#2e1f10]">{hoveredVillage.depth}m bgl</span> · {hoveredVillage.depletionRate}
-                  </div>
-                  <div className="mt-1">
-                    <StatusBadge status={hoveredVillage.risk} size="sm" />
-                  </div>
-                </div>
-              )}
-
-              {/* GIS Interactive SVG Canvas */}
-              <div className="w-full h-full flex items-center justify-center py-4">
-                <svg
-                  viewBox="100 50 480 280"
-                  className="w-full h-full max-h-[380px] drop-shadow-sm select-none"
-                >
-                  {/* Background State / River outline */}
-                  <path
-                    d="M 120 70 Q 250 50 400 60 Q 550 70 560 220 Q 400 330 200 320 Q 110 250 120 70 Z"
-                    fill="#ede3d4"
-                    stroke="#d8c8af"
-                    strokeWidth="3"
-                    strokeDasharray="6 3"
-                  />
-                  {/* Yamuna & Saraswati River canal traces */}
-                  <path
-                    d="M 330 60 Q 380 180 430 310"
-                    fill="none"
-                    stroke="#91c4e6"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    opacity="0.8"
-                  />
-                  <path
-                    d="M 130 90 Q 220 180 270 310"
-                    fill="none"
-                    stroke="#91c4e6"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeDasharray="4 2"
-                    opacity="0.6"
-                  />
-
-                  {/* Render Village Polygons */}
-                  {filteredVillages.map((vil) => {
-                    const isSelected = selectedVillage?.id === vil.id;
-                    const fillColor =
-                      vil.risk === "critical"
-                        ? "#fdf0ef"
-                        : vil.risk === "watch"
-                        ? "#fef6e9"
-                        : "#eaf5ee";
-                    const strokeColor =
-                      vil.risk === "critical"
-                        ? "#b3261e"
-                        : vil.risk === "watch"
-                        ? "#b87009"
-                        : "#2d7a46";
-
-                    return (
-                      <g
-                        key={vil.id}
-                        onClick={() => setSelectedVillage(vil)}
-                        onMouseEnter={() => setHoveredVillage(vil)}
-                        onMouseLeave={() => setHoveredVillage(null)}
-                        className="cursor-pointer transition-all duration-200"
-                      >
-                        <path
-                          d={vil.polygon}
-                          fill={fillColor}
-                          stroke={isSelected ? "#2e1f10" : strokeColor}
-                          strokeWidth={isSelected ? "3" : "1.8"}
-                          className="hover:opacity-90 transition-opacity"
-                        />
-                        {/* Village Label & Pin */}
-                        <circle
-                          cx={vil.x}
-                          cy={vil.y}
-                          r={isSelected ? "6" : "4.5"}
-                          fill={strokeColor}
-                          stroke="#ffffff"
-                          strokeWidth="2"
-                        />
-                        <text
-                          x={vil.x}
-                          y={vil.y - 8}
-                          fontSize="10"
-                          fontWeight="bold"
-                          textAnchor="middle"
-                          fill="#2e1f10"
-                          className="pointer-events-none drop-shadow-xs"
-                        >
-                          {vil.name}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-
-              <div className="text-[11px] text-[#63503e] text-center italic">
-                Hydrogeological Layer · Central Ground Water Board (CGWB) Aquifer Mapping System 2026
-              </div>
-            </div>
-
-            {/* Village Details Inspection Panel (4 Cols) */}
-            <div className="lg:col-span-4 rounded-xl border border-[#d8c8af] bg-[#fcfaf6] p-5 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-[#ede3d4]">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#63503e]">
-                    {t("govGisVillageDetails")}
-                  </span>
-                  <StatusBadge status={selectedVillage.risk} size="sm" />
-                </div>
-
-                <div className="mt-4">
-                  <h3 className="text-2xl font-black text-[#2e1f10]">
-                    {selectedVillage.name}
-                  </h3>
-                  <div className="flex items-center gap-2 text-xs text-[#63503e] mt-0.5">
-                    <MapPin className="h-3.5 w-3.5 text-[#2d7a46]" />
-                    <span>{selectedVillage.district} District, {selectedVillage.state}</span>
-                  </div>
-                </div>
-
-                <div className="mt-5 space-y-3 text-xs">
-                  <div className="flex justify-between items-center py-1.5 border-b border-[#ede3d4]">
-                    <span className="text-[#63503e]">{t("govGisWaterTableDepth")}:</span>
-                    <span className="font-bold text-sm text-[#2e1f10]">
-                      {selectedVillage.depth} m bgl
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-1.5 border-b border-[#ede3d4]">
-                    <span className="text-[#63503e]">{t("govGisDepletionRate")}:</span>
-                    <span className="font-bold text-[#b3261e]">
-                      {selectedVillage.depletionRate}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-1.5 border-b border-[#ede3d4]">
-                    <span className="text-[#63503e]">{t("govGisAquiferType")}:</span>
-                    <span className="font-bold text-[#2e1f10] text-right">
-                      {selectedVillage.aquiferType}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-1.5 border-b border-[#ede3d4]">
-                    <span className="text-[#63503e]">{t("govGisTargetFarmers")}:</span>
-                    <span className="font-bold text-[#2e1f10]">
-                      {selectedVillage.totalFarmers} ({selectedVillage.auditedFarmers} Audited)
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between items-center py-1.5 border-b border-[#ede3d4]">
-                    <span className="text-[#63503e]">{t("govGisVillageScore")}:</span>
-                    <span className="font-bold text-[#236338] text-sm">
-                      {selectedVillage.priorityScore}/100
-                    </span>
-                  </div>
-
-                  <div className="pt-2">
-                    <span className="text-[11px] font-bold text-[#63503e]">Primary Crop & Advisory:</span>
-                    <p className="font-semibold text-xs text-[#236338] mt-0.5">
-                      {selectedVillage.topCrop} → {selectedVillage.recommendedMethod}
-                    </p>
-                  </div>
-
-                  {/* Ward Breakdown */}
-                  {selectedVillage.wardZones && (
-                    <div className="mt-3 pt-3 border-t border-[#ede3d4]">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#63503e] block mb-1.5">
-                        Ward-Wise Aquifer Zones:
-                      </span>
-                      <div className="space-y-1.5">
-                        {selectedVillage.wardZones.map((w, idx) => (
-                          <div key={idx} className="flex items-center justify-between text-[11px] bg-white p-1.5 rounded border border-[#ede3d4]">
-                            <span className="font-medium text-[#2e1f10]">{w.name}</span>
-                            <span className="font-bold text-[#b3261e]">{w.depth} ({w.borewells} wells)</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <Button
-                size="sm"
-                onClick={() => {
-                  setTableDistrictFilter(selectedVillage.district);
-                  setSearchTerm(selectedVillage.name);
-                }}
-                className="w-full mt-4 bg-[#2d7a46] hover:bg-[#236338] text-white text-xs font-bold"
-              >
-                Filter Priority Farmers in {selectedVillage.name}
-              </Button>
-            </div>
-
-          </div>
-        </section>
-
-        {/* 3. Ongoing Government Schemes Section */}
-        <section className="rounded-2xl border-2 border-[#d8c8af] bg-white p-6 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#ede3d4]">
-            <div>
-              <div className="flex items-center gap-2">
-                <Sprout className="h-5 w-5 text-[#2d7a46]" />
-                <h2 className="text-xl sm:text-2xl font-bold text-[#2e1f10]">
-                  {t("govSchemesTitle")}
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-[#63503e] mt-0.5">
+        {/* ========================================================================= */}
+        {/* TAB 4: SUBSIDY SCHEMES */}
+        {/* ========================================================================= */}
+        {activeTab === "schemes" && (
+          <section className="space-y-4">
+            <div className="pb-3 border-b border-[#e5e0d8]">
+              <h2 className="text-base font-bold text-[#1c1917]">
+                {t("govSchemesTitle")}
+              </h2>
+              <p className="text-xs text-[#6e6255] mt-0.5">
                 {t("govSchemesSubtitle")}
               </p>
             </div>
-            <span className="text-xs font-bold text-[#236338] bg-[#eaf5ee] border border-[#98cfa7] px-3 py-1 rounded-full w-fit">
-              5 Active Schemes Synchronized
-            </span>
-          </div>
 
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {GOVERNMENT_SCHEMES.map((scheme) => (
-              <div
-                key={scheme.id}
-                className="flex flex-col justify-between rounded-xl border border-[#d8c8af] bg-[#fcfaf6] p-5 shadow-2xs hover:shadow-sm hover:border-[#2d7a46] transition-all"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-[#236338] bg-[#eaf5ee] border border-[#98cfa7] px-2 py-0.5 rounded-md">
-                      {scheme.code}
-                    </span>
-                    <span className="text-xs font-bold text-[#b87009]">
-                      {scheme.subsidyPct} Subsidy
-                    </span>
-                  </div>
-
-                  <h3 className="text-base font-bold text-[#2e1f10] leading-snug">
-                    {scheme.name}
-                  </h3>
-
-                  <div className="mt-4 space-y-2 text-xs">
-                    <div className="flex justify-between py-1 border-b border-[#ede3d4]">
-                      <span className="text-[#63503e]">{t("govSchemeMethod")}:</span>
-                      <span className="font-semibold text-[#2e1f10] text-right">{scheme.supportedMethod}</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              {GOVERNMENT_SCHEMES.map((sch) => (
+                <div key={sch.id} className="border border-[#e5e0d8] bg-[#faf8f5] p-4 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between pb-1.5 border-b border-[#e5e0d8] mb-2">
+                      <span className="font-bold text-[#1c1917] font-mono">{sch.code}</span>
+                      <span className="font-bold text-[#236338]">{sch.subsidyPct} {t("schemeCoverage")}</span>
                     </div>
 
-                    <div className="flex justify-between py-1 border-b border-[#ede3d4]">
-                      <span className="text-[#63503e]">{t("govSchemeEligibility")}:</span>
-                      <span className="font-semibold text-[#2e1f10] text-right truncate max-w-[170px]" title={scheme.eligibility}>
-                        {scheme.eligibility}
-                      </span>
-                    </div>
+                    <h3 className="font-bold text-sm text-[#1c1917]">{sch.name}</h3>
+                    <p className="text-[#574d42] text-xs mt-1 leading-relaxed">{sch.description}</p>
 
-                    <div className="flex justify-between py-1 border-b border-[#ede3d4]">
-                      <span className="text-[#63503e]">{t("govSchemeEligibleFarmers")}:</span>
-                      <span className="font-bold text-[#1b5e91]">{scheme.eligibleFarmersCount} Farmers</span>
-                    </div>
-
-                    <div className="flex justify-between py-1">
-                      <span className="text-[#63503e]">Active Enrolled:</span>
-                      <span className="font-bold text-[#236338]">{scheme.activeEnrolled} Enrolled ({scheme.budgetAllocated})</span>
+                    <div className="mt-3 space-y-1 text-[11px] text-[#574d42]">
+                      <div><strong>{t("schemeEquipment")}:</strong> {sch.equipmentList.join(", ")}</div>
+                      <div><strong>{t("schemeEligibleCrops")}:</strong> {sch.eligibility}</div>
+                      <div><strong>{t("schemeCoverage")}:</strong> {sch.subsidyText}</div>
+                      <div><strong>{t("govSchemeEligibleFarmers")}:</strong> {sch.activeEnrolled} active</div>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-5 pt-3 border-t border-[#ede3d4]">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setSelectedScheme(scheme)}
-                    className="w-full border-[#2d7a46] text-[#236338] hover:bg-[#eaf5ee] font-bold text-xs"
-                  >
-                    View Details & Equipment Specifications
-                  </Button>
+                  <div className="mt-3.5 pt-2.5 border-t border-[#e5e0d8] flex items-center justify-between">
+                    <span className="text-[11px] text-[#6e6255]">State Budget: <strong>{sch.budgetAllocated}</strong></span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("farmers");
+                        setSearchTerm("");
+                        setTableDistrictFilter("all");
+                        setTableRiskFilter("all");
+                      }}
+                      className="action-link cursor-pointer"
+                    >
+                      <span>{t("govTabPrioritization")}</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        )}
 
-        {/* 4. High-Priority Farmer List Table */}
-        <section className="rounded-2xl border-2 border-[#d8c8af] bg-white p-6 shadow-sm">
-          
-          {/* Table Header & Controls */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#ede3d4]">
-            <div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#b3261e]" />
-                <h2 className="text-xl sm:text-2xl font-bold text-[#2e1f10]">
+        {/* ========================================================================= */}
+        {/* TAB 5: HIGH-PRIORITY FARMERS */}
+        {/* ========================================================================= */}
+        {activeTab === "farmers" && (
+          <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e5e0d8]">
+              <div>
+                <h2 className="text-base font-bold text-[#1c1917]">
                   {t("govTableTitle")}
                 </h2>
+                <p className="text-xs text-[#6e6255] mt-0.5">
+                  {t("govAlgFormula")}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-[#63503e] mt-0.5">
-                {t("govTableSubtitle")}
-              </p>
-            </div>
 
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={handleExportCsv}
-                variant="outline"
-                size="sm"
-                className="border-[#2d7a46] text-[#236338] hover:bg-[#eaf5ee] font-bold text-xs"
-              >
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-1" />
-                {t("btnExportCsv")}
-              </Button>
-            </div>
-          </div>
-
-          {/* Search and Multi-Filters */}
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="relative sm:col-span-2">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#63503e]" />
-              <input
-                type="text"
-                placeholder={t("searchPlaceholder")}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-lg border border-[#d8c8af] bg-[#fcfaf6] py-2 pl-9 pr-4 text-xs font-semibold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-              />
-            </div>
-
-            <select
-              value={tableDistrictFilter}
-              onChange={(e) => setTableDistrictFilter(e.target.value)}
-              className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-2 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-            >
-              <option value="all">{t("filterDistrict")}</option>
-              <option value="Kurukshetra">Kurukshetra</option>
-              <option value="Karnal">Karnal</option>
-              <option value="Sirsa">Sirsa</option>
-              <option value="Hisar">Hisar</option>
-              <option value="Ludhiana">Ludhiana</option>
-            </select>
-
-            <select
-              value={tableRiskFilter}
-              onChange={(e) => setTableRiskFilter(e.target.value)}
-              className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-2 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-            >
-              <option value="all">{t("filterRisk")}</option>
-              <option value="critical">🔴 Critical</option>
-              <option value="watch">🟡 Watch</option>
-              <option value="good">🟢 Good</option>
-            </select>
-
-            <select
-              value={tablePriorityFilter}
-              onChange={(e) => setTablePriorityFilter(e.target.value)}
-              className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-2 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-            >
-              <option value="all">{t("filterPriority")}</option>
-              <option value="high">🔥 High Priority (&gt;75)</option>
-              <option value="medium">⚡ Medium Priority (50-75)</option>
-              <option value="low">🌱 Low Priority (&lt;50)</option>
-            </select>
-          </div>
-
-          {/* Table */}
-          <div className="mt-6 overflow-x-auto rounded-xl border border-[#d8c8af]">
-            <table className="w-full text-left text-xs text-[#2e1f10]">
-              <thead className="bg-[#ede3d4] uppercase text-[11px] font-bold text-[#63503e] border-b border-[#d8c8af]">
-                <tr>
-                  <th className="px-4 py-3">{t("govColFarmId")}</th>
-                  <th className="px-4 py-3">{t("govColFarmerName")}</th>
-                  <th className="px-4 py-3">{t("govColDistrict")}</th>
-                  <th className="px-4 py-3">{t("govColRisk")}</th>
-                  <th
-                    className="px-4 py-3 cursor-pointer hover:text-[#2e1f10] select-none"
-                    onClick={() => setSortOrder(sortOrder === "desc" ? "asc" : "desc")}
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>{t("govColScore")}</span>
-                      <ArrowUpDown className="h-3.5 w-3.5 text-[#2d7a46]" />
-                    </div>
-                  </th>
-                  <th className="px-4 py-3">{t("govColRecommendation")}</th>
-                  <th className="px-4 py-3">{t("govColScheme")}</th>
-                  <th className="px-4 py-3">{t("govColPriority")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ede3d4] bg-white font-medium">
-                {paginatedFarmers.length > 0 ? (
-                  paginatedFarmers.map((f) => {
-                    const priorityTier =
-                      f.sustainabilityScore > 75
-                        ? "high"
-                        : f.sustainabilityScore >= 50
-                        ? "medium"
-                        : "low";
-
-                    return (
-                      <tr
-                        key={f.id}
-                        className={`hover:bg-[#fcfaf6] transition-colors ${
-                          priorityTier === "high" ? "bg-[#fdf0ef]/20" : ""
-                        }`}
-                      >
-                        <td className="px-4 py-3.5 font-bold font-mono text-[#1b5e91]">
-                          {f.id}
-                        </td>
-                        <td className="px-4 py-3.5 font-bold text-[#2e1f10]">
-                          {f.name}
-                          <div className="text-[11px] font-normal text-[#63503e]">
-                            {f.crop} ({f.landArea} Acres)
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span className="font-semibold">{f.village}</span>, {f.district}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <StatusBadge status={f.groundwaterRisk} size="sm" />
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-black text-[#2e1f10]">
-                              {f.sustainabilityScore}
-                            </span>
-                            <div className="w-16 h-2 bg-[#f3ede2] rounded-full overflow-hidden">
-                              <div
-                                className={`h-full rounded-full ${
-                                  f.sustainabilityScore > 75
-                                    ? "bg-[#b3261e]"
-                                    : f.sustainabilityScore >= 50
-                                    ? "bg-[#b87009]"
-                                    : "bg-[#2d7a46]"
-                                }`}
-                                style={{ width: `${f.sustainabilityScore}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3.5 font-medium text-[#236338] max-w-[220px]">
-                          {f.recommendedIrrigation}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex rounded-md bg-[#eaf5ee] border border-[#98cfa7] px-2 py-0.5 text-[11px] font-bold text-[#236338]">
-                            {f.scheme}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <StatusBadge status={priorityTier} type="priority" size="sm" />
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan="8" className="px-4 py-8 text-center text-sm text-[#63503e]">
-                      No farmers matched the selected filter criteria.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#63503e]">
-            <div>
-              Showing{" "}
-              <span className="font-bold text-[#2e1f10]">
-                {filteredFarmers.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0}
-              </span>{" "}
-              to{" "}
-              <span className="font-bold text-[#2e1f10]">
-                {Math.min(currentPage * itemsPerPage, filteredFarmers.length)}
-              </span>{" "}
-              of <span className="font-bold text-[#2e1f10]">{filteredFarmers.length}</span> farmers
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="border-[#d8c8af] text-xs"
-              >
-                Previous
-              </Button>
-              <span className="font-bold text-[#2e1f10]">
-                {currentPage} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                className="border-[#d8c8af] text-xs"
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-
-        </section>
-
-      </main>
-
-      {/* Scheme Details Modal */}
-      {selectedScheme && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-xl rounded-2xl border-2 border-[#d8c8af] bg-[#fcfaf6] p-6 shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-[#ede3d4]">
-              <div className="flex items-center gap-2">
-                <span className="rounded-md bg-[#eaf5ee] border border-[#98cfa7] px-2.5 py-1 text-xs font-bold text-[#236338]">
-                  {selectedScheme.code}
-                </span>
-                <h3 className="text-lg font-bold text-[#2e1f10]">{selectedScheme.name}</h3>
-              </div>
               <button
                 type="button"
-                onClick={() => setSelectedScheme(null)}
-                className="rounded-full p-1.5 text-[#63503e] hover:bg-[#ede3d4]"
+                onClick={handleExportCsv}
+                className="h-8 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] flex items-center gap-1.5 rounded-sm transition-colors self-start sm:self-auto cursor-pointer shadow-2xs"
               >
-                <X className="h-5 w-5" />
+                <Download className="h-3.5 w-3.5 text-[#6e6255]" />
+                <span>{t("govExportCsvBtn")}</span>
               </button>
             </div>
 
-            <div className="mt-4 space-y-3 text-xs">
-              <p className="text-[#63503e] leading-relaxed">{selectedScheme.description}</p>
-
-              <div className="rounded-xl border border-[#d8c8af] bg-white p-3 space-y-2">
-                <div className="flex justify-between">
-                  <span className="font-bold text-[#63503e]">Subsidy / Assistance:</span>
-                  <span className="font-bold text-[#236338]">{selectedScheme.subsidyText}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-bold text-[#63503e]">Eligible Region:</span>
-                  <span className="font-semibold text-[#2e1f10]">{selectedScheme.region}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-bold text-[#63503e]">Eligible Farmers:</span>
-                  <span className="font-bold text-[#1b5e91]">{selectedScheme.eligibleFarmersCount} Farmers in Dark Zones</span>
-                </div>
+            {/* Filters */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+              <div className="sm:col-span-5 relative">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#6e6255]" />
+                <input
+                  type="text"
+                  placeholder={t("searchPlaceholder")}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full border border-[#d5cebf] bg-white py-2 pl-8 pr-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                />
               </div>
 
-              <div>
-                <span className="font-bold text-[#2e1f10] block mb-1.5">Approved Equipment List:</span>
-                <div className="grid grid-cols-2 gap-2">
-                  {selectedScheme.equipmentList.map((eq, i) => (
-                    <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-[#f3ede2] border border-[#d8c8af]">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#2d7a46] shrink-0" />
-                      <span className="font-medium text-[#2e1f10]">{eq}</span>
-                    </div>
+              <div className="sm:col-span-3">
+                <select
+                  value={tableDistrictFilter}
+                  onChange={(e) => setTableDistrictFilter(e.target.value)}
+                  className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                >
+                  <option value="all">{t("filterDistrict")}</option>
+                  <option value="Kurukshetra">Kurukshetra</option>
+                  <option value="Karnal">Karnal</option>
+                  <option value="Sirsa">Sirsa</option>
+                  <option value="Hisar">Hisar</option>
+                  <option value="Ludhiana">Ludhiana</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-3">
+                <select
+                  value={tableRiskFilter}
+                  onChange={(e) => setTableRiskFilter(e.target.value)}
+                  className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                >
+                  <option value="all">{t("filterRisk")}</option>
+                  <option value="critical">🔴 {translateRisk("critical")}</option>
+                  <option value="watch">🟡 {translateRisk("watch")}</option>
+                  <option value="good">🟢 {translateRisk("good")}</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-1">
+                {(searchTerm || tableDistrictFilter !== "all" || tableRiskFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setTableDistrictFilter("all");
+                      setTableRiskFilter("all");
+                    }}
+                    className="w-full h-full border border-[#d5cebf] bg-white py-2 text-[11px] font-bold text-[#b3261e] hover:bg-[#fdf0ef] transition-colors cursor-pointer"
+                  >
+                    {t("btnReset")}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border border-[#e5e0d8]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
+                  <tr>
+                    <th className="px-3.5 py-2.5">{t("colGovFarmId")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovFarmerName")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovLocation")}</th>
+                    <th className="px-3.5 py-2.5">{t("colCropSoil")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovScore")}</th>
+                    <th className="px-3.5 py-2.5">{t("govColPriority")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovRecommendation")}</th>
+                    <th className="px-3.5 py-2.5">{t("colGovDisburse")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0ece5] bg-white">
+                  {paginatedFarmers.map((f) => (
+                    <tr key={f.id} className="hover:bg-[#faf8f5] transition-colors">
+                      <td className="px-3.5 py-3 font-mono font-bold text-[#1b5e91]">{f.id}</td>
+                      <td className="px-3.5 py-3 font-bold text-[#1c1917]">{translateFarmer(f.name)}</td>
+                      <td className="px-3.5 py-3 text-[#574d42]">{translateVillage(f.village)}, {translateDistrict(f.district)}</td>
+                      <td className="px-3.5 py-3">
+                        <span className="font-semibold text-[#1c1917]">{translateCrop(f.crop)}</span>
+                        <span className="block text-[10px] text-[#6e6255]">{translateLand(f.landArea)}</span>
+                      </td>
+                      <td className="px-3.5 py-3">
+                        <span className={`font-bold ${f.sustainabilityScore > 75 ? "text-[#b3261e]" : f.sustainabilityScore >= 50 ? "text-[#b87009]" : "text-[#236338]"}`}>
+                          {f.sustainabilityScore} / 100
+                        </span>
+                      </td>
+                      <td className="px-3.5 py-3">
+                        {f.sustainabilityScore > 75 ? (
+                          <span className="font-bold text-[#b3261e]">● {t("priorityHigh")}</span>
+                        ) : f.sustainabilityScore >= 50 ? (
+                          <span className="font-bold text-[#b87009]">● {t("priorityMedium")}</span>
+                        ) : (
+                          <span className="font-bold text-[#236338]">● {t("priorityLow")}</span>
+                        )}
+                      </td>
+                      <td className="px-3.5 py-3 font-bold text-[#236338]">{translateIrrigation(f.recommendedIrrigation)}</td>
+                      <td className="px-3.5 py-3 font-medium text-[#1c1917]">{translateScheme(f.scheme)}</td>
+                    </tr>
                   ))}
-                </div>
-              </div>
+                </tbody>
+              </table>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#ede3d4] flex justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedScheme(null)}
-                className="border-[#d8c8af]"
-              >
-                {t("btnClose")}
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  alert(`Intervention allocation batch initiated for ${selectedScheme.name}. Dispatched to field block officers.`);
-                  setSelectedScheme(null);
-                }}
-                className="bg-[#2d7a46] hover:bg-[#236338] text-white font-bold"
-              >
-                Allocate Interventions to Stressed Blocks
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-3 text-xs text-[#6e6255]">
+                <span>Page {currentPage} of {totalPages} ({filteredFarmers.length} total)</span>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                    className="px-2.5 py-1 border border-[#d5cebf] bg-white text-xs disabled:opacity-40 cursor-pointer"
+                  >
+                    {t("btnPrev")}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                    className="px-2.5 py-1 border border-[#d5cebf] bg-white text-xs disabled:opacity-40 cursor-pointer"
+                  >
+                    {t("btnNext")}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+      </main>
 
     </div>
   );
 }
-

@@ -1,39 +1,38 @@
 import React, { useState, useMemo } from "react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuthRole } from "../context/AuthRoleContext";
-import { StatusBadge } from "../components/common/StatusBadge";
-import { WorkflowBanner } from "../components/common/WorkflowBanner";
 import { INITIAL_FARMERS_DATA } from "../lib/platformData";
 import {
-  ClipboardCheck,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
   Search,
-  Filter,
-  Save,
   Check,
   X,
-  Eye,
   Camera,
-  MapPin,
-  FileCheck,
-  Sparkles,
-  Calendar,
-  AlertTriangle,
+  ArrowRight,
   Send
 } from "lucide-react";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
 
 export function AuditorDashboard() {
-  const { t } = useLanguage();
+  const {
+    t,
+    translateFarmer,
+    translateVillage,
+    translateDistrict,
+    translateLand,
+    translateScheme,
+    translateCrop,
+    translateIrrigation,
+    translateRisk,
+    translateStatus
+  } = useLanguage();
   const { currentUser } = useAuthRole();
 
   // Working state for farmer audits (allows live in-memory updates)
   const [farmersList, setFarmersList] = useState(INITIAL_FARMERS_DATA);
 
-  // Filters
+  // Active view tab: 'overview' | 'queue' | 'verified' | 'log'
+  const [activeTab, setActiveTab] = useState("overview");
+
+  // Filters for Queue & Verified tabs
   const [searchTerm, setSearchTerm] = useState("");
   const [villageFilter, setVillageFilter] = useState("all");
   const [cropFilter, setCropFilter] = useState("all");
@@ -60,7 +59,7 @@ export function AuditorDashboard() {
               month: "short",
               year: "numeric"
             }),
-            verifiedBy: currentUser?.name || "Er. Rajesh Verma (Auditor)",
+            verifiedBy: currentUser?.name || t("demoAuditor"),
           };
         }
         return f;
@@ -90,7 +89,7 @@ export function AuditorDashboard() {
               month: "short",
               year: "numeric"
             }),
-            verifiedBy: currentUser?.name || "Er. Rajesh Verma (Auditor)",
+            verifiedBy: currentUser?.name || t("demoAuditor"),
           };
         }
         return f;
@@ -131,493 +130,790 @@ export function AuditorDashboard() {
       yes: yesCount,
       no: noCount,
       partial: partialCount,
+      complianceRate: total > 0 ? Math.round((yesCount / total) * 100) : 0
     };
   }, [farmersList]);
 
   const handleSubmitBatch = () => {
     setSubmitToast(true);
-    setTimeout(() => setSubmitToast(false), 5000);
+    setTimeout(() => setSubmitToast(false), 4500);
+  };
+
+  const handleAttentionAction = (actionKey) => {
+    if (actionKey === "unverified_critical") {
+      setStatusFilter("pending");
+      setVillageFilter("all");
+      setCropFilter("all");
+      setSearchTerm("");
+      setActiveTab("queue");
+    } else if (actionKey === "non_compliance") {
+      setStatusFilter("no");
+      setVillageFilter("all");
+      setCropFilter("all");
+      setSearchTerm("");
+      setActiveTab("queue");
+    } else if (actionKey === "partial_install") {
+      setStatusFilter("partial");
+      setVillageFilter("all");
+      setCropFilter("all");
+      setSearchTerm("");
+      setActiveTab("queue");
+    } else if (actionKey === "submit_batch") {
+      handleSubmitBatch();
+    }
+  };
+
+  const resetAllFilters = () => {
+    setSearchTerm("");
+    setVillageFilter("all");
+    setCropFilter("all");
+    setStatusFilter("all");
   };
 
   return (
-    <div className="min-h-screen bg-[#fcfaf6] text-[#2e1f10] pb-20">
+    <div className="min-h-screen bg-[#fcfaf6] text-[#1c1917] pb-24 text-left font-sans antialiased text-xs">
       
-      {/* Top Header */}
-      <div className="border-b border-[#e5dcce] bg-white px-4 sm:px-6 lg:px-8 py-6 shadow-2xs">
-        <div className="mx-auto max-w-7xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1b5e91] text-white">
-                <ClipboardCheck className="h-4 w-4" />
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#2e1f10]">
-                {t("auditorDashTitle")}
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-[#63503e] mt-1">
-              {t("auditorDashSubtitle")} · Logged in as <span className="font-bold text-[#2e1f10]">{currentUser?.name || "Field Auditor"}</span>
-            </p>
-          </div>
+      {/* Top Header Bar */}
+      <header className="border-b border-[#0f2717] bg-[#163821] text-white sticky top-0 z-30 shadow-xs">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16 gap-4">
+            
+            {/* Primary Navigation — Clean Text-Only Tabs */}
+            <nav className="flex items-center gap-2 sm:gap-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab("overview")}
+                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "overview"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                {t("tabOverview")}
+              </button>
 
-          <div className="flex items-center gap-3">
-            <Button
-              onClick={handleSubmitBatch}
-              className="gap-2 bg-[#2d7a46] hover:bg-[#236338] text-white font-bold text-xs sm:text-sm rounded-lg shadow-xs"
-            >
-              <Send className="h-4 w-4" />
-              <span>{t("btnSubmitAudit")}</span>
-            </Button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("queue")}
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "queue"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                <span>{t("auditorQueueHeading").split("(")[0]}</span>
+                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                  activeTab === "queue" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                }`}>
+                  {stats.pending}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("verified")}
+                className={`flex items-center gap-1.5 py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "verified"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                <span>{t("auditorStatVerified")}</span>
+                <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded-full transition-colors ${
+                  activeTab === "verified" ? "bg-white/20 text-[#dfa164] font-bold" : "bg-white/10 text-[#c8ded0]"
+                }`}>
+                  {stats.verified}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("log")}
+                className={`py-2 px-1 text-xs sm:text-sm font-semibold transition-colors border-b-2 cursor-pointer ${
+                  activeTab === "log"
+                    ? "border-[#dfa164] text-[#dfa164] font-bold"
+                    : "border-transparent text-[#c8ded0] hover:text-white"
+                }`}
+              >
+                {t("drawerTabAuditHistory")}
+              </button>
+            </nav>
+
+            {/* Right: Actions on Navbar */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleSubmitBatch}
+                className="h-8 px-3.5 bg-[#236338] hover:bg-[#1a4a2b] border border-[#98cfa7]/40 text-white text-xs font-semibold rounded-sm transition-colors cursor-pointer shadow-2xs"
+              >
+                <span>{t("auditorBtnSubmitBatch")}</span>
+              </button>
+            </div>
+
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Submission Success Toast */}
+      {/* Success Notification Toast */}
       {submitToast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-4 shadow-xl text-[#236338] flex items-center gap-3 animate-in slide-in-from-bottom-5">
-          <CheckCircle2 className="h-6 w-6 shrink-0 text-[#2d7a46]" />
+        <div className="fixed bottom-6 right-6 z-50 border border-[#98cfa7] bg-[#eaf5ee] p-3.5 text-[#236338] text-xs flex items-center gap-3 shadow-xl rounded-sm">
+          <Check className="h-4 w-4 shrink-0 text-[#236338]" />
           <div>
-            <div className="text-sm font-bold">{t("alertAuditSavedTitle")}</div>
-            <div className="text-xs text-[#63503e]">{t("alertAuditSavedDesc")}</div>
+            <div className="font-bold">{t("alertAuditSavedTitle")}</div>
+            <div className="text-[11px] text-[#4b6656]">{t("alertAuditSavedDesc")}</div>
           </div>
           <button
             type="button"
             onClick={() => setSubmitToast(false)}
-            className="ml-2 text-[#63503e] hover:text-[#2e1f10]"
+            className="text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        
-        {/* Compact Workflow Banner */}
-        <WorkflowBanner compact={true} />
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
 
-        {/* Auditor Rule Banner */}
-        <div className="rounded-xl border border-[#91c4e6] bg-[#e9f2f8] p-4 flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-[#1b5e91] shrink-0 mt-0.5" />
-          <div className="text-xs sm:text-sm text-[#154c79]">
-            <span className="font-bold">Auditor Verification Mandate: </span>
-            {t("auditorNotice")}
+        {/* ========================================================================= */}
+        {/* TAB 1: OVERVIEW — High-Signal Triage for Field Auditor */}
+        {/* ========================================================================= */}
+        {activeTab === "overview" && (
+          <div className="space-y-8">
+            
+            {/* 1. REQUIRES ATTENTION — Top 4 Audit Action Items */}
+            <section className="border-b border-[#e5e0d8] pb-7">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
+                  {t("urgentAttentionTitle")}
+                </h2>
+                <span className="text-[11px] text-[#6e6255]">
+                  4 field actions
+                </span>
+              </div>
+
+              <div className="divide-y divide-[#f0ece5] text-xs">
+                {/* Row 1: Unverified plots */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#b3261e] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#b3261e] shrink-0">12 plots</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("auditorStatPendingFarms")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("unverified_critical")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("btnInspectWard")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Row 2: Non-compliance */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#b3261e] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#b3261e] shrink-0">4 warnings</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("statusNotAdopted")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("non_compliance")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("btnViewDetails")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Row 3: Partial installations */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#b87009] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#b87009] shrink-0">6 partial</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("statusPartiallyDone")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("partial_install")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("btnInspectWard")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+
+                {/* Row 4: Submit Batch */}
+                <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[#faf8f5] px-2.5 -mx-2.5 transition-colors rounded-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="w-1 h-5 rounded-full bg-[#1b5e91] shrink-0" />
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#1b5e91] shrink-0">{stats.verified} Verified</span>
+                      <span className="text-[#6e6255]">—</span>
+                      <span className="text-[#1c1917] font-medium">{t("auditorBtnSubmitBatch")}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAttentionAction("submit_batch")}
+                    className="action-link cursor-pointer"
+                  >
+                    <span>{t("btnSubmitAudit")}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. PROGRESS METRIC STRIP */}
+            <section className="border-b border-[#e5e0d8] pb-7">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#6e6255] mb-3">
+                {t("auditorDashSubtitle")}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-0 lg:divide-x lg:divide-[#e5e0d8] py-1">
+                <div className="lg:pr-4">
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatTotal")}</div>
+                  <div className="text-lg font-bold text-[#1c1917] mt-0.5">
+                    {stats.total} <span className="text-xs font-normal text-[#6e6255]">Plots</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatVerified")}</div>
+                  <div className="text-lg font-bold text-[#236338] mt-0.5">
+                    {stats.verified} <span className="text-xs font-normal text-[#6e6255]">({Math.round((stats.verified / stats.total) * 100)}%)</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatPending")}</div>
+                  <div className="text-lg font-bold text-[#b87009] mt-0.5">
+                    {stats.pending} <span className="text-xs font-normal text-[#6e6255]">Plots</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatYes")}</div>
+                  <div className="text-lg font-bold text-[#236338] mt-0.5">
+                    {stats.yes} <span className="text-xs font-normal text-[#236338]">✓</span>
+                  </div>
+                </div>
+
+                <div className="lg:px-4">
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatNo")}</div>
+                  <div className="text-lg font-bold text-[#b3261e] mt-0.5">
+                    {stats.no} <span className="text-xs font-normal text-[#b3261e]">✕</span>
+                  </div>
+                </div>
+
+                <div className="lg:pl-4">
+                  <div className="text-xs text-[#6e6255]">{t("auditorStatPartial")}</div>
+                  <div className="text-lg font-bold text-[#1b5e91] mt-0.5">
+                    {stats.partial} <span className="text-xs font-normal text-[#6e6255]">Plots</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. PRIORITY FIELD INSPECTIONS TABLE */}
+            <section className="border-b border-[#e5e0d8] pb-7">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#1c1917]">
+                    {t("auditorQueueHeading")}
+                  </h2>
+                  <p className="text-[11px] text-[#6e6255]">
+                    {t("auditorNotice")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("queue")}
+                  className="action-link cursor-pointer"
+                >
+                  <span>{t("btnViewDetails")}</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+
+              <div className="overflow-x-auto border border-[#e5e0d8]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
+                    <tr>
+                      <th className="px-4 py-2.5">{t("colFarmId")}</th>
+                      <th className="px-4 py-2.5">{t("colFarmerName")}</th>
+                      <th className="px-4 py-2.5">{t("colCropSoil")}</th>
+                      <th className="px-4 py-2.5">{t("colAuditorStatus")}</th>
+                      <th className="px-4 py-2.5 text-right">{t("colActions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f0ece5] bg-white">
+                    {farmersList.slice(0, 5).map((f) => (
+                      <tr
+                        key={f.id}
+                        onClick={() => handleOpenDetailModal(f)}
+                        className="hover:bg-[#faf8f5] transition-colors cursor-pointer"
+                      >
+                        <td className="px-4 py-3 font-mono font-bold text-[#1b5e91]">
+                          {f.id}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-[#1c1917]">
+                          {translateFarmer(f.name)}
+                          <span className="block text-[10px] font-normal text-[#6e6255]">{translateVillage(f.village)}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="font-semibold text-[#1c1917]">{translateCrop(f.crop)}</span>
+                          <span className="block text-[10px] text-[#6e6255]">{translateLand(f.landArea)}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {f.adoptionStatus === "yes" ? (
+                            <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
+                          ) : f.adoptionStatus === "partial" ? (
+                            <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
+                          ) : f.adoptionStatus === "no" ? (
+                            <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
+                          ) : (
+                            <span className="text-[#6e6255] font-medium">◷ {translateStatus("pending")}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenDetailModal(f);
+                            }}
+                            className="action-link-sm cursor-pointer"
+                          >
+                            <span>{t("btnInspectWard")}</span>
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
           </div>
-        </div>
+        )}
 
-        {/* 1. Header Verification Counters */}
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          
-          <div className="rounded-xl border border-[#d8c8af] bg-white p-4 shadow-2xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#63503e]">
-              {t("auditorStatTotal")}
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#2e1f10] mt-2">
-              {stats.total}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              Assigned Field Plots
-            </div>
-          </div>
+        {/* ========================================================================= */}
+        {/* TAB 2: FIELD VERIFICATION QUEUE */}
+        {/* ========================================================================= */}
+        {activeTab === "queue" && (
+          <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#e5e0d8]">
+              <div>
+                <h2 className="text-base font-bold text-[#1c1917]">
+                  {t("auditorQueueHeading")}
+                </h2>
+                <p className="text-xs text-[#6e6255] mt-0.5">
+                  {t("auditorQueueSubheading")}
+                </p>
+              </div>
 
-          <div className="rounded-xl border border-[#98cfa7] bg-[#eaf5ee] p-4 shadow-2xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#236338]">
-              {t("auditorStatVerified")}
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#236338] mt-2">
-              {stats.verified}
-            </div>
-            <div className="text-[11px] text-[#236338] mt-1 font-semibold">
-              {Math.round((stats.verified / stats.total) * 100)}% Complete
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#d8c8af] bg-[#fcfaf6] p-4 shadow-2xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#63503e]">
-              {t("auditorStatPending")}
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#63503e] mt-2">
-              {stats.pending}
-            </div>
-            <div className="text-[11px] text-[#63503e] mt-1 font-medium">
-              Pending Visits
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#98cfa7] bg-[#eaf5ee] p-4 shadow-2xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#236338]">
-              {t("auditorStatYes")}
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#2d7a46] mt-2">
-              {stats.yes}
-            </div>
-            <div className="text-[11px] text-[#236338] mt-1 font-semibold">
-              Full Drip/Sprinkler
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#f3a5a0] bg-[#fdf0ef] p-4 shadow-2xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#b3261e]">
-              {t("auditorStatNo")}
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#b3261e] mt-2">
-              {stats.no}
-            </div>
-            <div className="text-[11px] text-[#b3261e] mt-1 font-semibold">
-              Non-Compliance
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-[#f3cc8a] bg-[#fef6e9] p-4 shadow-2xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#b87009]">
-              {t("auditorStatPartial")}
-            </span>
-            <div className="text-2xl sm:text-3xl font-black text-[#b87009] mt-2">
-              {stats.partial}
-            </div>
-            <div className="text-[11px] text-[#b87009] mt-1 font-semibold">
-              In Progress
-            </div>
-          </div>
-
-        </section>
-
-        {/* 2. Farmer Audit Grid Section */}
-        <section className="rounded-2xl border-2 border-[#d8c8af] bg-white p-6 shadow-sm">
-          
-          {/* Header & Search/Filters */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#ede3d4]">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#2e1f10]">
-                Farmer Audit Verification Grid
-              </h2>
-              <p className="text-xs sm:text-sm text-[#63503e] mt-0.5">
-                Click [✓ Yes], [✕ No], or [◐ Partially Done] to update verification records dynamically.
-              </p>
+              <button
+                type="button"
+                onClick={handleSubmitBatch}
+                className="h-8 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold flex items-center gap-1.5 rounded-sm transition-colors self-start sm:self-auto cursor-pointer shadow-2xs"
+              >
+                <Send className="h-3.5 w-3.5" />
+                <span>{t("auditorBtnSubmitBatch")}</span>
+              </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#63503e]" />
+            {/* Filter Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+              <div className="sm:col-span-5 relative">
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#6e6255]" />
                 <input
                   type="text"
-                  placeholder="Search Farm ID or Name..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] py-1.5 pl-9 pr-3 text-xs font-semibold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
+                  className="w-full border border-[#d5cebf] bg-white py-2 pl-8 pr-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 />
               </div>
 
-              <select
-                value={villageFilter}
-                onChange={(e) => setVillageFilter(e.target.value)}
-                className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-1.5 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-              >
-                <option value="all">All Villages</option>
-                <option value="Kirmach">Kirmach</option>
-                <option value="Taraori">Taraori</option>
-                <option value="Amin">Amin</option>
-                <option value="Nilokheri">Nilokheri</option>
-                <option value="Rania">Rania</option>
-                <option value="Jagraon">Jagraon</option>
-              </select>
+              <div className="sm:col-span-3">
+                <select
+                  value={villageFilter}
+                  onChange={(e) => setVillageFilter(e.target.value)}
+                  className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                >
+                  <option value="all">{t("filterDistrict")}</option>
+                  <option value="Kirmach">Kirmach</option>
+                  <option value="Taraori">Taraori</option>
+                  <option value="Amin">Amin</option>
+                  <option value="Nilokheri">Nilokheri</option>
+                  <option value="Rania">Rania</option>
+                  <option value="Jagraon">Jagraon</option>
+                </select>
+              </div>
 
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-[#d8c8af] bg-[#fcfaf6] px-3 py-1.5 text-xs font-bold text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
-              >
-                <option value="all">{t("filterStatus")}</option>
-                <option value="yes">✓ Yes (Adopted)</option>
-                <option value="no">✕ No (Not Adopted)</option>
-                <option value="partial">◐ Partially Done</option>
-                <option value="pending">⏳ Pending</option>
-              </select>
+              <div className="sm:col-span-3">
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-full border border-[#d5cebf] bg-white px-2 py-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
+                >
+                  <option value="all">{t("filterStatus")}</option>
+                  <option value="yes">{t("actionYes")}</option>
+                  <option value="no">{t("actionNo")}</option>
+                  <option value="partial">{t("actionPartial")}</option>
+                  <option value="pending">⏳ {t("statusPending")}</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-1">
+                {(searchTerm || villageFilter !== "all" || statusFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="w-full h-full border border-[#d5cebf] bg-white py-2 text-[11px] font-bold text-[#b3261e] hover:bg-[#fdf0ef] transition-colors cursor-pointer"
+                  >
+                    {t("btnReset")}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
-          {/* Audit Grid / Table */}
-          <div className="mt-6 overflow-x-auto rounded-xl border border-[#d8c8af]">
-            <table className="w-full text-left text-xs text-[#2e1f10]">
-              <thead className="bg-[#ede3d4] uppercase text-[11px] font-bold text-[#63503e] border-b border-[#d8c8af]">
-                <tr>
-                  <th className="px-3.5 py-3">{t("auditorColFarmId")}</th>
-                  <th className="px-3.5 py-3">{t("auditorColFarmer")}</th>
-                  <th className="px-3.5 py-3">{t("auditorColCrop")}</th>
-                  <th className="px-3.5 py-3">{t("auditorColPrevIrrig")}</th>
-                  <th className="px-3.5 py-3">{t("auditorColRecIrrig")}</th>
-                  <th className="px-3.5 py-3">{t("auditorColScheme")}</th>
-                  <th className="px-3.5 py-3">{t("auditorColVerify")}</th>
-                  <th className="px-3.5 py-3 text-center">{t("auditorColDetails")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ede3d4] font-medium">
-                {filteredFarmers.map((f) => {
-                  // Dynamic row background based on verification status
-                  const rowBg =
-                    f.adoptionStatus === "yes"
-                      ? "bg-[#eaf5ee]/40 hover:bg-[#eaf5ee]/70"
-                      : f.adoptionStatus === "no"
-                      ? "bg-[#fdf0ef]/40 hover:bg-[#fdf0ef]/70"
-                      : f.adoptionStatus === "partial"
-                      ? "bg-[#fef6e9]/40 hover:bg-[#fef6e9]/70"
-                      : "bg-white hover:bg-[#fcfaf6]";
-
-                  return (
-                    <tr key={f.id} className={`${rowBg} transition-colors`}>
-                      <td className="px-3.5 py-3 font-bold font-mono text-[#1b5e91]">
+            {/* Verification Table */}
+            <div className="overflow-x-auto border border-[#e5e0d8]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
+                  <tr>
+                    <th className="px-3.5 py-2.5">{t("colFarmId")}</th>
+                    <th className="px-3.5 py-2.5">{t("colFarmerName")}</th>
+                    <th className="px-3.5 py-2.5">{t("colCropSoil")}</th>
+                    <th className="px-3.5 py-2.5">{t("colRecommendedIrrigation")}</th>
+                    <th className="px-3.5 py-2.5">{t("colMappedScheme")}</th>
+                    <th className="px-3.5 py-2.5">{t("colAuditAction")}</th>
+                    <th className="px-3.5 py-2.5 text-right">{t("colActions")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0ece5] bg-white">
+                  {filteredFarmers.map((f) => (
+                    <tr key={f.id} className="hover:bg-[#faf8f5] transition-colors">
+                      <td className="px-3.5 py-3 font-mono font-bold text-[#1b5e91]">
                         {f.id}
                       </td>
-                      <td className="px-3.5 py-3">
-                        <div className="font-bold text-[#2e1f10]">{f.name}</div>
-                        <div className="text-[11px] text-[#63503e]">
-                          {f.village}, {f.district}
-                        </div>
-                      </td>
-                      <td className="px-3.5 py-3">
-                        <span className="font-semibold text-[#2e1f10]">{f.crop}</span>
-                        <div className="text-[11px] text-[#63503e]">{f.landArea} Acres</div>
-                      </td>
-                      <td className="px-3.5 py-3 text-[#63503e] line-through decoration-[#b3261e]">
-                        {f.currentIrrigation}
-                      </td>
-                      <td className="px-3.5 py-3 font-bold text-[#236338] max-w-[180px]">
-                        {f.recommendedIrrigation}
-                      </td>
-                      <td className="px-3.5 py-3">
-                        <span className="inline-flex rounded bg-white border border-[#d8c8af] px-2 py-0.5 text-[11px] font-bold text-[#2e1f10]">
-                          {f.scheme}
+                      <td className="px-3.5 py-3 font-bold text-[#1c1917]">
+                        {translateFarmer(f.name)}
+                        <span className="block text-[10px] font-normal text-[#6e6255]">
+                          {translateVillage(f.village)}, {translateDistrict(f.district)}
                         </span>
                       </td>
-
-                      {/* 3 Interactive Verification Action Buttons */}
+                      <td className="px-3.5 py-3">
+                        <span className="font-semibold text-[#1c1917]">{translateCrop(f.crop)}</span>
+                        <span className="block text-[10px] text-[#6e6255]">{translateLand(f.landArea)}</span>
+                      </td>
+                      <td className="px-3.5 py-3 font-bold text-[#236338]">
+                        {translateIrrigation(f.recommendedIrrigation)}
+                      </td>
+                      <td className="px-3.5 py-3">
+                        <span className="font-medium text-[#1c1917]">{translateScheme(f.scheme)}</span>
+                      </td>
                       <td className="px-3.5 py-3">
                         <div className="flex items-center gap-1.5">
-                          {/* YES BUTTON (Green) */}
                           <button
                             type="button"
                             onClick={() => handleVerifyAction(f.id, "yes")}
-                            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all ${
+                            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-all cursor-pointer ${
                               f.adoptionStatus === "yes"
-                                ? "bg-[#2d7a46] text-white border-[#2d7a46] shadow-2xs scale-105"
+                                ? "bg-[#236338] text-white border-[#236338]"
                                 : "bg-white text-[#236338] border-[#98cfa7] hover:bg-[#eaf5ee]"
                             }`}
-                            title="Mark as successfully adopted & verified"
                           >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>Yes</span>
+                            <Check className="h-3 w-3" />
+                            <span>{t("actionYes")}</span>
                           </button>
 
-                          {/* NO BUTTON (Red) */}
                           <button
                             type="button"
                             onClick={() => handleVerifyAction(f.id, "no")}
-                            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all ${
+                            className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-all cursor-pointer ${
                               f.adoptionStatus === "no"
-                                ? "bg-[#b3261e] text-white border-[#b3261e] shadow-2xs scale-105"
+                                ? "bg-[#b3261e] text-white border-[#b3261e]"
                                 : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
                             }`}
-                            title="Mark as not adopted (non-compliant)"
                           >
-                            <X className="h-3.5 w-3.5" />
-                            <span>No</span>
+                            <X className="h-3 w-3" />
+                            <span>{t("actionNo")}</span>
                           </button>
 
-                          {/* PARTIALLY DONE BUTTON (Yellow/Amber) */}
                           <button
                             type="button"
                             onClick={() => handleVerifyAction(f.id, "partial")}
-                            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold border transition-all ${
+                            className={`flex items-center gap-1 px-2 py-1 text-[11px] font-bold border transition-all cursor-pointer ${
                               f.adoptionStatus === "partial"
-                                ? "bg-[#b87009] text-white border-[#b87009] shadow-2xs scale-105"
+                                ? "bg-[#b87009] text-white border-[#b87009]"
                                 : "bg-white text-[#b87009] border-[#f3cc8a] hover:bg-[#fef6e9]"
                             }`}
-                            title="Mark as partially implemented / in-progress"
                           >
-                            <span className="h-2 w-2 rounded-full bg-current" />
-                            <span>Partial</span>
+                            <span>{t("actionPartial")}</span>
                           </button>
                         </div>
                       </td>
-
-                      {/* Detail View Button */}
-                      <td className="px-3.5 py-3 text-center">
+                      <td className="px-3.5 py-3 text-right">
                         <button
                           type="button"
                           onClick={() => handleOpenDetailModal(f)}
-                          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-[#d8c8af] bg-white text-[#2e1f10] hover:bg-[#f3ede2] transition-colors"
-                          title="Open complete seasonal audit file"
+                          className="action-link-sm cursor-pointer"
                         >
-                          <Eye className="h-4 w-4 text-[#1b5e91]" />
+                          <span>{t("btnInspectWard")}</span>
+                          <ArrowRight className="h-3 w-3" />
                         </button>
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
-        </section>
+        {/* ========================================================================= */}
+        {/* TAB 3: VERIFIED RECORDS */}
+        {/* ========================================================================= */}
+        {activeTab === "verified" && (
+          <section className="space-y-4">
+            <div className="pb-3 border-b border-[#e5e0d8]">
+              <h2 className="text-base font-bold text-[#1c1917]">
+                {t("auditorStatVerified")} & {t("gpsPhotoVerifiedBadge")}
+              </h2>
+              <p className="text-xs text-[#6e6255] mt-0.5">
+                {t("auditorNotice")}
+              </p>
+            </div>
+
+            <div className="overflow-x-auto border border-[#e5e0d8]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#faf8f5] border-b border-[#e5e0d8] text-[11px] font-bold text-[#574d42]">
+                  <tr>
+                    <th className="px-3.5 py-2.5">{t("colFarmId")}</th>
+                    <th className="px-3.5 py-2.5">{t("colFarmerName")}</th>
+                    <th className="px-3.5 py-2.5">{t("colAuditorStatus")}</th>
+                    <th className="px-3.5 py-2.5">Auditor</th>
+                    <th className="px-3.5 py-2.5">{t("auditModalDate")}</th>
+                    <th className="px-3.5 py-2.5">{t("auditModalAuditorNotes")}</th>
+                    <th className="px-3.5 py-2.5 text-right">{t("colActions")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#f0ece5] bg-white">
+                  {farmersList.filter((f) => f.adoptionStatus !== "pending").map((f) => (
+                    <tr key={f.id} className="hover:bg-[#faf8f5] transition-colors">
+                      <td className="px-3.5 py-3 font-mono font-bold text-[#1b5e91]">
+                        {f.id}
+                      </td>
+                      <td className="px-3.5 py-3 font-bold text-[#1c1917]">
+                        {translateFarmer(f.name)}
+                        <span className="block text-[10px] font-normal text-[#6e6255]">{translateVillage(f.village)}</span>
+                      </td>
+                      <td className="px-3.5 py-3">
+                        {f.adoptionStatus === "yes" ? (
+                          <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
+                        ) : f.adoptionStatus === "partial" ? (
+                          <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
+                        ) : (
+                          <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
+                        )}
+                      </td>
+                      <td className="px-3.5 py-3 text-[#574d42]">
+                        {translateFarmer(f.verifiedBy)}
+                      </td>
+                      <td className="px-3.5 py-3 text-[#6e6255]">
+                        {f.auditDate}
+                      </td>
+                      <td className="px-3.5 py-3 text-[#574d42] max-w-xs truncate">
+                        {f.auditorNotes || "—"}
+                      </td>
+                      <td className="px-3.5 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetailModal(f)}
+                          className="action-link-sm cursor-pointer"
+                        >
+                          <span>{t("btnViewDetails")}</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 4: INSPECTION LOG */}
+        {/* ========================================================================= */}
+        {activeTab === "log" && (
+          <section className="space-y-4">
+            <div className="pb-3 border-b border-[#e5e0d8]">
+              <h2 className="text-base font-bold text-[#1c1917]">
+                {t("drawerTabAuditHistory")}
+              </h2>
+              <p className="text-xs text-[#6e6255] mt-0.5">
+                {t("auditorSyncNotice")}
+              </p>
+            </div>
+
+            <div className="divide-y divide-[#e5e0d8] border border-[#e5e0d8] bg-white text-xs">
+              <div className="p-4 flex items-start justify-between">
+                <div>
+                  <div className="font-bold text-[#1c1917]">FARM-1024 ({translateFarmer("Balwinder Singh")}) · {translateVillage("Kirmach")}</div>
+                  <p className="text-[#574d42] mt-0.5">Drip laterals installed across 4.5 acres. Filter unit cleaned. 42% reduction in pump run hours.</p>
+                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.9821° N, Long 76.8124° E · {translateFarmer("Er. Rajesh Verma")}</span>
+                </div>
+                <span className="font-bold text-[#236338]">✓ {translateStatus("adopted")}</span>
+              </div>
+              <div className="p-4 flex items-start justify-between">
+                <div>
+                  <div className="font-bold text-[#1c1917]">FARM-1025 ({translateFarmer("Rameshwar Dhull")}) · {translateVillage("Kirmach")}</div>
+                  <p className="text-[#574d42] mt-0.5">Pond excavated and drip pipes delivered. Connecting pump valve pending from supplier.</p>
+                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.9845° N, Long 76.8156° E · {translateFarmer("Er. Rajesh Verma")}</span>
+                </div>
+                <span className="font-bold text-[#b87009]">⚠ {translateStatus("partial")}</span>
+              </div>
+              <div className="p-4 flex items-start justify-between">
+                <div>
+                  <div className="font-bold text-[#1c1917]">FARM-1026 ({translateFarmer("Kuldeep Malik")}) · {translateVillage("Taraori")}</div>
+                  <p className="text-[#574d42] mt-0.5">Received equipment subsidy voucher but still running continuous diesel flood pump. Notice issued.</p>
+                  <span className="text-[10px] text-[#6e6255] block mt-1">Geotag: Lat 29.8032° N, Long 76.9241° E · {translateFarmer("Er. Rajesh Verma")}</span>
+                </div>
+                <span className="font-bold text-[#b3261e]">✗ {translateStatus("not_adopted")}</span>
+              </div>
+            </div>
+          </section>
+        )}
 
       </main>
 
-      {/* 3. Detailed Audit Record Modal */}
+      {/* ========================================================================= */}
+      {/* MODAL: DETAILED AUDIT RECORD & GEOTAG FILE */}
+      {/* ========================================================================= */}
       {selectedFarmer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-2xl rounded-2xl border-2 border-[#d8c8af] bg-[#fcfaf6] p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-[#ede3d4]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-2xs animate-in fade-in">
+          <div className="w-full max-w-lg border border-[#d5cebf] bg-white p-5 shadow-xl text-xs">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[#e5e0d8]">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#63503e]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#6e6255]">
                   {t("auditModalTitle")}
                 </span>
-                <h3 className="text-xl font-bold text-[#2e1f10]">
-                  {selectedFarmer.name} ({selectedFarmer.id})
+                <h3 className="text-sm font-bold text-[#1c1917]">
+                  {translateFarmer(selectedFarmer.name)} ({selectedFarmer.id})
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedFarmer(null)}
-                className="rounded-full p-1.5 text-[#63503e] hover:bg-[#ede3d4]"
+                className="text-xs font-bold text-[#6e6255] hover:text-[#1c1917] cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                {t("btnClose")} [✕]
               </button>
             </div>
 
-            {/* Audit Details Form / Info Grid */}
-            <div className="mt-5 space-y-4 text-xs">
-              
-              {/* Geotag & Photo Verification Card */}
-              <div className="rounded-xl border border-[#98cfa7] bg-[#eaf5ee] p-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Camera className="h-5 w-5 text-[#2d7a46]" />
-                  <div>
-                    <div className="font-bold text-[#236338]">{t("auditModalGeoProofVerified")}</div>
-                    <div className="text-[11px] text-[#63503e]">
-                      Lat: {selectedFarmer.lat || "29.9821"}° N · Long: {selectedFarmer.lng || "76.8124"}° E · Timestamp: {selectedFarmer.auditDate}
-                    </div>
-                  </div>
-                </div>
-                <span className="rounded-full bg-white border border-[#98cfa7] px-2.5 py-1 font-bold text-[#236338] text-[11px]">
-                  GPS Synced
-                </span>
+            <div className="mt-3 space-y-3">
+              <div className="grid grid-cols-2 gap-2 p-2.5 border border-[#e5e0d8] bg-[#faf8f5]">
+                <div><span className="text-[#6e6255]">{t("colDistrict")}:</span> <strong className="text-[#1c1917] ml-1">{translateVillage(selectedFarmer.village)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colCropSoil")}:</span> <strong className="text-[#1c1917] ml-1">{translateCrop(selectedFarmer.crop)} ({translateLand(selectedFarmer.landArea)})</strong></div>
+                <div><span className="text-[#6e6255]">{t("colRecommendedIrrigation")}:</span> <strong className="text-[#236338] ml-1">{translateIrrigation(selectedFarmer.recommendedIrrigation)}</strong></div>
+                <div><span className="text-[#6e6255]">{t("colMappedScheme")}:</span> <strong className="text-[#1c1917] ml-1">{translateScheme(selectedFarmer.scheme)}</strong></div>
               </div>
 
-              {/* 2-Column Property Details */}
-              <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#d8c8af] bg-white p-4">
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalFarmerId")}:</span>
-                  <span className="font-bold font-mono text-[#1b5e91]">{selectedFarmer.id}</span>
+              <div className="p-2.5 border border-[#98cfa7] bg-[#eaf5ee] text-[11px] text-[#236338] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Camera className="h-4 w-4 text-[#236338]" />
+                  <span>{t("auditModalGeoProof")}: Lat {selectedFarmer.lat || "29.9821"}° N, Long {selectedFarmer.lng || "76.8124"}° E</span>
                 </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalCrop")}:</span>
-                  <span className="font-bold text-[#2e1f10]">{selectedFarmer.crop}</span>
-                </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalLandArea")}:</span>
-                  <span className="font-bold text-[#2e1f10]">{selectedFarmer.landArea} Acres</span>
-                </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalPrevIrrigation")}:</span>
-                  <span className="font-bold text-[#b3261e]">{selectedFarmer.currentIrrigation}</span>
-                </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalRecIrrigation")}:</span>
-                  <span className="font-bold text-[#236338]">{selectedFarmer.recommendedIrrigation}</span>
-                </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalScheme")}:</span>
-                  <span className="font-bold text-[#2e1f10]">{selectedFarmer.scheme}</span>
-                </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalIntervention")}:</span>
-                  <span className="font-bold text-[#b87009]">{selectedFarmer.subsidyAmount}</span>
-                </div>
-                <div>
-                  <span className="text-[#63503e] block">{t("auditModalDate")}:</span>
-                  <span className="font-bold text-[#2e1f10]">{selectedFarmer.auditDate}</span>
-                </div>
+                <span className="font-bold">● {t("auditModalGeoProofVerified")}</span>
               </div>
 
-              {/* Adoption Status Selection */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#63503e] mb-2">
-                  {t("auditModalAdoptionStatus")}
+                <label className="block font-bold text-[#1c1917] mb-1">
+                  {t("auditModalAdoptionStatus")}:
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setModalAdoption("yes")}
-                    className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all ${
+                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors cursor-pointer ${
                       modalAdoption === "yes"
-                        ? "bg-[#2d7a46] text-white border-[#2d7a46] shadow-sm"
+                        ? "bg-[#236338] text-white border-[#236338]"
                         : "bg-white text-[#236338] border-[#98cfa7] hover:bg-[#eaf5ee]"
                     }`}
                   >
-                    ✓ Yes (Adopted & Running)
+                    {t("actionYes")}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setModalAdoption("no")}
-                    className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all ${
-                      modalAdoption === "no"
-                        ? "bg-[#b3261e] text-white border-[#b3261e] shadow-sm"
-                        : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
-                    }`}
-                  >
-                    ✕ No (Not Adopted)
-                  </button>
-
                   <button
                     type="button"
                     onClick={() => setModalAdoption("partial")}
-                    className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition-all ${
+                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors cursor-pointer ${
                       modalAdoption === "partial"
-                        ? "bg-[#b87009] text-white border-[#b87009] shadow-sm"
+                        ? "bg-[#b87009] text-white border-[#b87009]"
                         : "bg-white text-[#b87009] border-[#f3cc8a] hover:bg-[#fef6e9]"
                     }`}
                   >
-                    ◐ Partially Installed
+                    {t("actionPartial")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalAdoption("no")}
+                    className={`py-1.5 text-xs font-bold border rounded-sm transition-colors cursor-pointer ${
+                      modalAdoption === "no"
+                        ? "bg-[#b3261e] text-white border-[#b3261e]"
+                        : "bg-white text-[#b3261e] border-[#f3a5a0] hover:bg-[#fdf0ef]"
+                    }`}
+                  >
+                    {t("actionNo")}
                   </button>
                 </div>
               </div>
 
-              {/* Field Auditor Notes */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#63503e] mb-1">
-                  {t("auditModalAuditorNotes")}
+                <label className="block font-bold text-[#1c1917] mb-1">
+                  {t("auditModalAuditorNotes")}:
                 </label>
                 <textarea
-                  rows="3"
+                  rows={3}
                   value={modalNotes}
                   onChange={(e) => setModalNotes(e.target.value)}
-                  placeholder="Record on-ground observations: emitter pressure, filter cleanliness, crop response..."
-                  className="w-full rounded-lg border border-[#d8c8af] bg-white p-2.5 text-xs text-[#2e1f10] focus:border-[#2d7a46] focus:outline-none"
+                  placeholder="Enter on-site verification notes..."
+                  className="w-full border border-[#d5cebf] bg-white p-2 text-xs text-[#1c1917] focus:border-[#236338] focus:outline-none"
                 />
               </div>
-
             </div>
 
-            {/* Modal Actions */}
-            <div className="mt-6 pt-4 border-t border-[#ede3d4] flex justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
+            <div className="mt-3.5 pt-2.5 border-t border-[#e5e0d8] flex justify-end gap-2">
+              <button
+                type="button"
                 onClick={() => setSelectedFarmer(null)}
-                className="border-[#d8c8af]"
+                className="h-7 px-3 border border-[#d5cebf] bg-white text-xs font-semibold text-[#1c1917] hover:bg-[#faf8f5] transition-colors cursor-pointer"
               >
                 {t("btnCancel")}
-              </Button>
-              <Button
-                size="sm"
+              </button>
+              <button
+                type="button"
                 onClick={handleSaveModalRecord}
-                className="bg-[#2d7a46] hover:bg-[#236338] text-white font-bold"
+                className="h-7 px-3 bg-[#236338] hover:bg-[#1a4a2b] text-white text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
               >
                 {t("btnSave")}
-              </Button>
+              </button>
             </div>
-
           </div>
         </div>
       )}
@@ -625,4 +921,3 @@ export function AuditorDashboard() {
     </div>
   );
 }
-
