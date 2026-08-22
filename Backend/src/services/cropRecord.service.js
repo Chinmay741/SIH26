@@ -199,7 +199,17 @@ const createCropRecord = async (userId, farmId, { season_id, agricultural_year, 
     [farm.farm_id, parsedSeasonId, cleanYear, parsedCropId, cleanArea, cleanMethodId]
   );
 
-  return result.rows[0];
+  const savedRecord = result.rows[0];
+
+  // Dynamically calculate and persist the entire farm's sustainability score for this season/year
+  try {
+    const { calculateAndPersistScore } = require('./sustainabilityScore.service');
+    await calculateAndPersistScore(farm.farm_id, parsedSeasonId, cleanYear);
+  } catch (e) {
+    console.warn('Dynamic sustainability score update notification:', e.message);
+  }
+
+  return savedRecord;
 };
 
 /**
@@ -419,7 +429,17 @@ const updateCropRecord = async (userId, recordId, { farm_id, season_id, agricult
     [updatedSeasonId, updatedYear, updatedCropId, updatedArea, updatedMethodId, existingRecord.record_id]
   );
 
-  return result.rows[0];
+  const updatedRecord = result.rows[0];
+
+  // Dynamically calculate and persist the entire farm's sustainability score for this season/year
+  try {
+    const { calculateAndPersistScore } = require('./sustainabilityScore.service');
+    await calculateAndPersistScore(existingRecord.farm_id, updatedSeasonId, updatedYear);
+  } catch (e) {
+    console.warn('Dynamic sustainability score update notification:', e.message);
+  }
+
+  return updatedRecord;
 };
 
 module.exports = {

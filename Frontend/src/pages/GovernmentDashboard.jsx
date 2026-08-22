@@ -83,11 +83,11 @@ export function GovernmentDashboard() {
       const matchRisk =
         tableRiskFilter === "all" || farmer.groundwaterRisk === tableRiskFilter;
 
-      // Rule: Score > 75 = High, 50-75 = Medium, <50 = Low
+      // Rule: Score > 75 = High, 51-75 = Medium, <= 50 = Low
       const calculatedPriority =
         farmer.sustainabilityScore > 75
           ? "high"
-          : farmer.sustainabilityScore >= 50
+          : farmer.sustainabilityScore >= 51
           ? "medium"
           : "low";
 
@@ -796,7 +796,7 @@ export function GovernmentDashboard() {
                     const priorityTier =
                       f.sustainabilityScore > 75
                         ? "high"
-                        : f.sustainabilityScore >= 50
+                        : f.sustainabilityScore >= 51
                         ? "medium"
                         : "low";
 
@@ -832,7 +832,7 @@ export function GovernmentDashboard() {
                                 className={`h-full rounded-full ${
                                   f.sustainabilityScore > 75
                                     ? "bg-[#b3261e]"
-                                    : f.sustainabilityScore >= 50
+                                    : f.sustainabilityScore >= 51
                                     ? "bg-[#b87009]"
                                     : "bg-[#2d7a46]"
                                 }`}

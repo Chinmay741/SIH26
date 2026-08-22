@@ -8,6 +8,8 @@ const cropRecordRoutes = require('./routes/cropRecord.routes');
 const schemeRoutes = require('./routes/scheme.routes');
 const recommendationRoutes = require('./routes/recommendation.routes');
 const mlRoutes = require('./routes/ml.routes');
+const sustainabilityScoreRoutes = require('./routes/sustainabilityScore.routes');
+const groundwaterHeatmapRoutes = require('./routes/groundwaterHeatmap.routes');
 
 const app = express();
 
@@ -19,6 +21,8 @@ app.use(express.static(path.join(__dirname, '../frontend')));
 
 // Mount routes
 app.use('/api/auth', authRoutes);
+app.use('/api', sustainabilityScoreRoutes);
+app.use('/api/groundwater', groundwaterHeatmapRoutes);
 app.use('/api/farms', farmRoutes);
 app.use('/api/audits', auditRoutes);
 app.use('/api/schemes', schemeRoutes);

@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <title>Groundwater &amp; Irrigation Adoption Platform — Demo Dashboard</title>
   <link rel="stylesheet" href="style.css">
+  <!-- Leaflet Map & Leaflet Heatmap Library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 </head>
 <body>
   <!-- NAVBAR -->
@@ -142,7 +146,7 @@
                         <th>Area</th>
                         <th>Current Method</th>
                         <th>Audit Status</th>
-                        <th>AI Advisory</th>
+                        <th>Actions & Sustainability Score</th>
                       </tr>
                     </thead>
                     <tbody id="crop-records-tbody"></tbody>
@@ -353,7 +357,166 @@
           </table>
         </div>
       </div>
+      <div class="card mt-20">
+        <div class="card-header-flex">
+          <h4>🌾 Seasonal Sustainability Scores &amp; Intervention Priority Ranking</h4>
+          <button onclick="loadSustainabilityScoresTable()" class="btn-small">Refresh Scores</button>
+        </div>
+        <p class="text-muted">Explainable 0–100 scores derived from actual seasonal audits and water conservation adoption. Priority: <strong>HIGH (>75)</strong>, <strong>MEDIUM (51–75)</strong>, <strong>LOW (≤50)</strong>.</p>
+
+        <div class="table-container mt-10">
+          <table id="admin-scores-table">
+            <thead>
+              <tr>
+                <th>Farm</th>
+                <th>Village</th>
+                <th>District</th>
+                <th>Season / Year</th>
+                <th>Sustainability Score</th>
+                <th>Intervention Priority</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-scores-tbody">
+              <tr><td colspan="7" class="text-center">Loading sustainability scores...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
+
+    <!-- 5. REGIONAL GROUNDWATER AVAILABILITY HEATMAP SECTION -->
+    <section id="view-groundwater-heatmap" class="card mt-20" style="display: none;">
+      <div class="card-header-flex">
+        <div>
+          <h4 style="color: #0284c7; font-size: 1.15rem;">🗺️ Regional Groundwater Availability Heatmap</h4>
+          <p class="text-muted" style="margin: 4px 0 0 0;">
+            Visualizes real ML model predictions across geographic coordinates. Heat intensity reflects the <strong>Groundwater Availability Index (0–100)</strong> based on predicted depth to water table (<span id="heatmap-scope-label">Loading scope...</span>).
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button onclick="refreshGroundwaterHeatmap()" class="btn-small">🔄 Refresh Heatmap</button>
+        </div>
+      </div>
+
+      <!-- Heatmap Controls & Color Scale Legend -->
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: #f8fafc; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 6px; margin: 12px 0; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 18px;">
+          <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 500;">
+            <input type="checkbox" id="toggle-regions-layer" checked onchange="toggleRegionsLayer(this.checked)">
+            <span>🗺️ <strong>Affected Regional Zones</strong> (<span id="heatmap-regions-count">0</span>)</span>
+          </label>
+          <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 500;">
+            <input type="checkbox" id="toggle-heatmap-layer" checked onchange="toggleHeatLayer(this.checked)">
+            <span>🌊 Continuous ML Gradient Surface</span>
+          </label>
+          <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 500;">
+            <input type="checkbox" id="toggle-farms-layer" checked onchange="toggleFarmsLayer(this.checked)">
+            <span>🌾 Farm Locations (<span id="heatmap-farms-count">0</span>)</span>
+          </label>
+        </div>
+
+        <!-- Heatmap Color Scale Legend with Depth Thresholds -->
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 0.80rem;">
+          <span style="color: #dc2626; font-weight: bold;">🔴 Critical (&gt;15m)</span>
+          <div style="width: 130px; height: 12px; border-radius: 6px; background: linear-gradient(to right, #dc2626, #ea580c, #ca8a04, #16a34a, #0284c7); border: 1px solid #cbd5e1;"></div>
+          <span style="color: #16a34a; font-weight: bold;">🟢 Safe (&lt;8m)</span>
+        </div>
+      </div>
+
+      <!-- Map & Selected Point Inspector Grid -->
+      <div style="display: grid; grid-template-columns: 1fr 310px; gap: 16px;">
+        <!-- Leaflet Map Container -->
+        <div style="position: relative; border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1;">
+          <div id="groundwater-leaflet-map" style="height: 480px; width: 100%; z-index: 1;"></div>
+          <div id="heatmap-loading-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; background: rgba(255,255,255,0.85); z-index: 10; font-weight: 500; color: #1e293b;">
+            ⏳ Computing geographic predictions from Python ML microservice...
+          </div>
+          <div id="heatmap-error-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(254, 242, 242, 0.95); z-index: 10; color: #991b1b; padding: 20px; text-align: center;">
+            <strong>Groundwater prediction data unavailable</strong>
+            <p id="heatmap-error-msg" style="font-size: 0.85rem; margin-top: 6px;">Could not connect to backend.</p>
+            <button onclick="loadGroundwaterHeatmap()" class="btn-small mt-10">Retry Connection</button>
+          </div>
+        </div>
+
+        <!-- Selected Location Inspector Panel -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h5 style="margin: 0 0 10px 0; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; font-size: 0.95rem;">
+              📍 Selected Point Inspector
+            </h5>
+            <div id="inspector-placeholder" style="color: #64748b; font-size: 0.85rem; padding: 30px 10px; text-align: center; line-height: 1.4;">
+              Click any prediction point, heatmap location, or farm marker on the map to inspect live ML model values.
+            </div>
+            <div id="inspector-content" style="display: none; font-size: 0.88rem; line-height: 1.6;">
+              <div style="margin-bottom: 10px;">
+                <strong id="inspector-title" style="font-size: 1.05rem; color: #0f172a; display: block;">-</strong>
+                <span id="inspector-badge" class="status-badge adopted" style="margin-top: 4px;">-</span>
+              </div>
+              <div style="margin-bottom: 6px;">
+                <span class="text-muted">Coordinates:</span><br>
+                <code id="inspector-coords" style="background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.82rem;">-</code>
+              </div>
+              <div style="margin-bottom: 6px;">
+                <span class="text-muted">Predicted Groundwater Depth:</span><br>
+                <span id="inspector-gwl" style="font-weight: bold; font-size: 1.15rem; color: #0284c7;">-</span>
+              </div>
+              <div style="margin-bottom: 6px;">
+                <span class="text-muted">Groundwater Availability Meter:</span><br>
+                <span id="inspector-meter" style="font-weight: bold; font-size: 1.05rem;">- / 100</span>
+              </div>
+              <div style="margin-bottom: 6px;">
+                <span class="text-muted">Hydrological Condition:</span><br>
+                <span id="inspector-condition" style="font-weight: 600;">-</span>
+              </div>
+              <div id="inspector-extra" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 0.84rem; color: #334155;"></div>
+            </div>
+          </div>
+
+          <div style="background: #f8fafc; padding: 10px; border-radius: 6px; font-size: 0.78rem; color: #475569; margin-top: 12px; border: 1px solid #e2e8f0;">
+            ℹ️ <em>Visual gradient maps real ML predictions. Heat intensity increases with groundwater availability.</em>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUSTAINABILITY SCORE BREAKDOWN MODAL -->
+    <div id="score-modal" class="modal" style="display: none;">
+      <div class="modal-content" style="width: 550px; max-width: 95%;">
+        <div class="card-header-flex">
+          <h4 style="color:#15803d;">📊 Seasonal Sustainability Score Breakdown</h4>
+          <button onclick="closeScoreModal()" class="btn-small">&times;</button>
+        </div>
+
+        <div id="score-modal-body" class="mt-10">
+          <div class="rec-highlight-card mb-10" style="text-align: center;">
+            <span id="score-modal-priority-badge" class="status-badge adopted" style="font-size: 1rem; padding: 4px 12px;">HIGH PRIORITY</span>
+            <h2 id="score-modal-total" style="font-size: 2.5rem; margin: 10px 0; color: #15803d;">100 / 100</h2>
+            <p id="score-modal-farm-info" class="text-muted" style="margin: 0;">Farm: - | Season: -</p>
+          </div>
+
+          <h5 style="margin-top: 15px; margin-bottom: 10px;">Transparent 50/30/20 Component Evaluation:</h5>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+              <span>✅ <strong>Adoption of Recommended Practice:</strong></span>
+              <span id="score-modal-adoption" style="font-weight: bold; color: #15803d;">50 / 50 pts</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+              <span>🔄 <strong>Continued Historical Adoption:</strong></span>
+              <span id="score-modal-continued" style="font-weight: bold; color: #15803d;">30 / 30 pts</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>📋 <strong>Seasonal Audit / Field Verification:</strong></span>
+              <span id="score-modal-audit" style="font-weight: bold; color: #15803d;">20 / 20 pts</span>
+            </div>
+          </div>
+
+          <div style="text-align: right; margin-top: 20px;">
+            <button onclick="closeScoreModal()" class="btn-secondary">Close Breakdown</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- RECOMMENDATION MODAL -->
     <div id="rec-modal" class="modal" style="display: none;">

@@ -160,7 +160,17 @@ const createAudit = async (userId, { record_id, actual_irrigation_method_id, ado
     [parsedRecordId, user.id, cleanMethodId, cleanAdoptionStatus, audit_date, cleanNotes]
   );
 
-  return result.rows[0];
+  const savedAudit = result.rows[0];
+
+  // Dynamically recalculate and persist the entire farm's sustainability score for this season/year
+  try {
+    const { calculateAndPersistScore } = require('./sustainabilityScore.service');
+    await calculateAndPersistScore(cropRecord.farm_id, cropRecord.season_id, cropRecord.agricultural_year);
+  } catch (e) {
+    console.warn('Dynamic sustainability score update notification:', e.message);
+  }
+
+  return savedAudit;
 };
 
 /**
@@ -388,7 +398,17 @@ const updateAudit = async (userId, auditId, { actual_irrigation_method_id, adopt
     [updatedMethodId, updatedAdoptionStatus, updatedAuditDate, updatedNotes, parsedAuditId]
   );
 
-  return result.rows[0];
+  const updatedAudit = result.rows[0];
+
+  // Dynamically recalculate and persist the entire farm's sustainability score for this season/year
+  try {
+    const { calculateAndPersistScore } = require('./sustainabilityScore.service');
+    await calculateAndPersistScore(existingAudit.farm_id, existingAudit.season_id, existingAudit.agricultural_year);
+  } catch (e) {
+    console.warn('Dynamic sustainability score update notification:', e.message);
+  }
+
+  return updatedAudit;
 };
 
 module.exports = {

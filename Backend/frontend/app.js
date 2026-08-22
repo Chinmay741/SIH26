@@ -149,6 +149,7 @@ async function checkSessionAndRoute() {
     } else if (currentUser.role === 'ADMIN') {
       showView('view-admin');
       loadAdminSchemes();
+      loadSustainabilityScoresTable();
     } else {
       alert(`Role ${currentUser.role} does not have a dedicated interface.`);
       showView('view-login');
@@ -163,6 +164,18 @@ function showView(viewId) {
     const el = document.getElementById(id);
     if (el) el.style.display = (id === viewId) ? 'block' : 'none';
   });
+
+  const heatmapSection = document.getElementById('view-groundwater-heatmap');
+  if (heatmapSection) {
+    if (viewId === 'view-login') {
+      heatmapSection.style.display = 'none';
+    } else {
+      heatmapSection.style.display = 'block';
+      setTimeout(() => {
+        loadGroundwaterHeatmap();
+      }, 150);
+    }
+  }
 }
 
 function handleLogout() {
@@ -170,6 +183,411 @@ function handleLogout() {
   showView('view-login');
   document.getElementById('user-nav-status').style.display = 'none';
   updateApiBanner('LOCAL', 'logout', 200, { message: 'Logged out successfully.' });
+}
+
+// ==========================================
+// GROUNDWATER AVAILABILITY HEATMAP MODULE
+// ==========================================
+
+let leafletMap = null;
+let heatLayer = null;
+let regionsLayerGroup = null;
+let farmsLayerGroup = null;
+let currentPredictions = [];
+let currentFarms = [];
+
+function initLeafletMap(defaultLat = 29.5372, defaultLng = 76.9722, defaultZoom = 11) {
+  const mapContainer = document.getElementById('groundwater-leaflet-map');
+  if (!mapContainer) return null;
+
+  if (leafletMap) {
+    leafletMap.invalidateSize();
+    return leafletMap;
+  }
+
+  // Create Leaflet map with OpenStreetMap tiles
+  leafletMap = L.map('groundwater-leaflet-map', {
+    center: [defaultLat, defaultLng],
+    zoom: defaultZoom,
+    zoomControl: true,
+    attributionControl: true
+  });
+
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(leafletMap);
+
+  regionsLayerGroup = L.layerGroup().addTo(leafletMap);
+  farmsLayerGroup = L.layerGroup().addTo(leafletMap);
+
+  // Allow clicking anywhere on the map to inspect the nearest regional zone
+  leafletMap.on('click', (e) => {
+    findAndInspectNearest(e.latlng.lat, e.latlng.lng);
+  });
+
+  return leafletMap;
+}
+
+async function loadGroundwaterHeatmap() {
+  const loadingOverlay = document.getElementById('heatmap-loading-overlay');
+  const errorOverlay = document.getElementById('heatmap-error-overlay');
+  const errorMsg = document.getElementById('heatmap-error-msg');
+  const scopeLabel = document.getElementById('heatmap-scope-label');
+
+  if (loadingOverlay) loadingOverlay.style.display = 'flex';
+  if (errorOverlay) errorOverlay.style.display = 'none';
+
+  initLeafletMap();
+
+  const res = await apiRequest('GET', '/api/groundwater/predictions');
+
+  if (loadingOverlay) loadingOverlay.style.display = 'none';
+
+  if (res.status === 200 && res.data?.data) {
+    const data = res.data.data;
+    currentPredictions = data.predictions || [];
+    currentFarms = data.farms || [];
+
+    const scopeText = data.geographicScope === 'VILLAGE' ? 'Village & Surrounding Block' :
+                      data.geographicScope === 'DISTRICT' ? 'District-Wide Regional Scope' : 'State-Wide Administrative Scope (Haryana)';
+    if (scopeLabel) scopeLabel.textContent = scopeText;
+
+    const farmsCountEl = document.getElementById('heatmap-farms-count');
+    const regionsCountEl = document.getElementById('heatmap-regions-count');
+    if (farmsCountEl) farmsCountEl.textContent = currentFarms.length;
+    if (regionsCountEl) regionsCountEl.textContent = currentPredictions.length;
+
+    renderHeatmapLayers(currentPredictions, currentFarms);
+  } else {
+    if (errorOverlay) {
+      errorOverlay.style.display = 'flex';
+      if (errorMsg) errorMsg.textContent = res.data?.message || 'Groundwater prediction service unreachable';
+    }
+  }
+}
+
+function refreshGroundwaterHeatmap() {
+  loadGroundwaterHeatmap();
+}
+
+function renderHeatmapLayers(predictions, farms) {
+  if (!leafletMap) return;
+
+  // 1. Clear previous layers
+  if (heatLayer) {
+    leafletMap.removeLayer(heatLayer);
+    heatLayer = null;
+  }
+  if (regionsLayerGroup) regionsLayerGroup.clearLayers();
+  if (farmsLayerGroup) farmsLayerGroup.clearLayers();
+
+  if (predictions.length === 0 && farms.length === 0) {
+    return;
+  }
+
+  const bounds = [];
+
+  // 2. Build Continuous Groundwater Heatmap Surface
+  // Points cover the entire region with intensity directly driven by ML prediction
+  const heatPoints = [];
+  predictions.forEach(p => {
+    if (typeof p.latitude === 'number' && typeof p.longitude === 'number' && !isNaN(p.latitude) && !isNaN(p.longitude)) {
+      heatPoints.push([p.latitude, p.longitude, p.heat_intensity || 0.5]);
+      bounds.push([p.latitude, p.longitude]);
+    }
+  });
+
+  if (heatPoints.length > 0 && typeof L.heatLayer === 'function') {
+    heatLayer = L.heatLayer(heatPoints, {
+      radius: 65,
+      blur: 40,
+      maxZoom: 15,
+      max: 1.0,
+      minOpacity: 0.38,
+      gradient: {
+        0.15: '#dc2626', // Critical Depletion (>15m bgl) -> Red
+        0.40: '#ea580c', // High Stress -> Orange
+        0.65: '#ca8a04', // Semi-Critical (8m-15m bgl) -> Gold / Yellow
+        0.80: '#16a34a', // Safe / Good (<8m bgl) -> Green
+        1.00: '#0284c7'  // Plentiful -> Blue/Cyan
+      }
+    });
+
+    const isHeatChecked = document.getElementById('toggle-heatmap-layer')?.checked ?? true;
+    if (isHeatChecked) {
+      heatLayer.addTo(leafletMap);
+    }
+  }
+
+  // 3. Render Full Areal Catchment Zones (Covering the entire affected region with color)
+  predictions.forEach(p => {
+    if (isNaN(p.latitude) || isNaN(p.longitude)) return;
+
+    // Radius of 5.5km (5500 meters) covers the whole administrative block / village cluster
+    const regionCircle = L.circle([p.latitude, p.longitude], {
+      radius: 5500,
+      fillColor: p.color || '#ca8a04',
+      fillOpacity: 0.32,
+      color: p.color || '#ca8a04',
+      weight: 2,
+      dashArray: '5, 5'
+    });
+
+    // Dynamic Hover & Highlight for the entire affected area
+    regionCircle.on('mouseover', function () {
+      this.setStyle({
+        fillOpacity: 0.58,
+        weight: 3,
+        dashArray: null
+      });
+    });
+
+    regionCircle.on('mouseout', function () {
+      this.setStyle({
+        fillOpacity: 0.32,
+        weight: 2,
+        dashArray: '5, 5'
+      });
+    });
+
+    const statusBadgeHtml = p.condition.includes('LOW') ? '<span style="color:#b91c1c;font-weight:bold;">🔴 CRITICAL DEPLETION ZONE</span>' :
+                            p.condition.includes('MODERATE') ? '<span style="color:#b45309;font-weight:bold;">🟡 SEMI-CRITICAL ZONE</span>' :
+                            '<span style="color:#15803d;font-weight:bold;">🟢 SAFE RECHARGE ZONE</span>';
+
+    regionCircle.bindTooltip(`
+      <div style="font-size:0.86rem;line-height:1.4;">
+        <strong>🗺️ ${escapeHtml(p.station_name || p.village_name)} Region</strong> (${escapeHtml(p.district_name || 'Karnal')})<br>
+        ${statusBadgeHtml}<br>
+        <strong>Predicted GW Depth:</strong> ${p.predicted_gwl_meters}m bgl<br>
+        <strong>Availability Index:</strong> ${p.groundwaterMeter}/100
+      </div>
+    `, {
+      direction: 'top',
+      sticky: true,
+      offset: [0, -10]
+    });
+
+    regionCircle.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      inspectLocation(p, 'REGION');
+    });
+
+    regionsLayerGroup.addLayer(regionCircle);
+  });
+
+  // 4. Render Farm Markers (Distinct farm icons placed over the regional surface)
+  const farmIcon = L.divIcon({
+    className: 'custom-farm-pin',
+    html: `<div style="background:#15803d;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 4px rgba(0,0,0,0.35);border:2px solid #fff;">🌾</div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11]
+  });
+
+  farms.forEach(f => {
+    if (isNaN(f.latitude) || isNaN(f.longitude)) return;
+    bounds.push([f.latitude, f.longitude]);
+
+    const marker = L.marker([f.latitude, f.longitude], { icon: farmIcon });
+    marker.bindTooltip(`<strong>🌾 ${escapeHtml(f.name)}</strong><br>Owner: ${escapeHtml(f.owner_name || 'Farmer')}<br>Area: ${f.total_land_area_hectares} ha<br>Local GW: ${f.local_gwl_meters}m (${f.local_gw_meter}/100)`, {
+      direction: 'top',
+      offset: [0, -10]
+    });
+
+    marker.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      inspectLocation(f, 'FARM');
+    });
+
+    farmsLayerGroup.addLayer(marker);
+  });
+
+  // 5. Fit map bounds
+  if (bounds.length > 0) {
+    if (bounds.length === 1) {
+      leafletMap.setView(bounds[0], 12);
+    } else {
+      leafletMap.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+    }
+  }
+
+  setTimeout(() => {
+    if (leafletMap) leafletMap.invalidateSize();
+  }, 200);
+
+  // Default inspect first item if available
+  if (predictions.length > 0) {
+    inspectLocation(predictions[0], 'REGION');
+  }
+}
+
+function toggleHeatLayer(visible) {
+  if (!leafletMap || !heatLayer) return;
+  if (visible) {
+    leafletMap.addLayer(heatLayer);
+  } else {
+    leafletMap.removeLayer(heatLayer);
+  }
+}
+
+function toggleFarmsLayer(visible) {
+  if (!leafletMap || !farmsLayerGroup) return;
+  if (visible) {
+    leafletMap.addLayer(farmsLayerGroup);
+  } else {
+    leafletMap.removeLayer(farmsLayerGroup);
+  }
+}
+
+function toggleRegionsLayer(visible) {
+  if (!leafletMap || !regionsLayerGroup) return;
+  if (visible) {
+    leafletMap.addLayer(regionsLayerGroup);
+  } else {
+    leafletMap.removeLayer(regionsLayerGroup);
+  }
+}
+
+function findAndInspectNearest(lat, lng) {
+  if (currentPredictions.length === 0) return;
+  let closest = null;
+  let minD = Infinity;
+  currentPredictions.forEach(p => {
+    const d = Math.hypot(p.latitude - lat, p.longitude - lng);
+    if (d < minD) {
+      minD = d;
+      closest = p;
+    }
+  });
+
+  if (closest) {
+    inspectLocation({
+      ...closest,
+      clickedLat: lat,
+      clickedLng: lng
+    }, 'COORDINATE');
+  }
+}
+
+function inspectLocation(item, type) {
+  const placeholder = document.getElementById('inspector-placeholder');
+  const content = document.getElementById('inspector-content');
+  if (!placeholder || !content) return;
+
+  placeholder.style.display = 'none';
+  content.style.display = 'block';
+
+  const titleEl = document.getElementById('inspector-title');
+  const badgeEl = document.getElementById('inspector-badge');
+  const coordsEl = document.getElementById('inspector-coords');
+  const gwlEl = document.getElementById('inspector-gwl');
+  const meterEl = document.getElementById('inspector-meter');
+  const condEl = document.getElementById('inspector-condition');
+  const extraEl = document.getElementById('inspector-extra');
+
+  if (type === 'FARM') {
+    titleEl.textContent = `🌾 ${item.name || `Farm #${item.farm_id}`}`;
+    badgeEl.textContent = 'FARM RECORD OVERLAY';
+    badgeEl.className = 'status-badge adopted';
+    coordsEl.textContent = `Lat: ${item.latitude.toFixed(4)}, Lng: ${item.longitude.toFixed(4)}`;
+    gwlEl.textContent = `${item.local_gwl_meters} meters bgl`;
+    meterEl.textContent = `${item.local_gw_meter} / 100`;
+    meterEl.style.color = item.local_gw_meter >= 70 ? '#16a34a' : item.local_gw_meter >= 45 ? '#ca8a04' : '#dc2626';
+    condEl.textContent = item.local_condition || 'MODERATE AVAILABILITY';
+
+    extraEl.innerHTML = `
+      <div><strong>Owner / Farmer:</strong> ${escapeHtml(item.owner_name || 'Registered Landholder')}</div>
+      <div><strong>Land Area:</strong> ${item.total_land_area_hectares} ha</div>
+      <div><strong>Village:</strong> ${escapeHtml(item.village_name || '-')}</div>
+    `;
+  } else {
+    const isRegion = type === 'REGION';
+    titleEl.textContent = `🗺️ ${item.station_name || item.village_name || 'Regional Zone'}`;
+    badgeEl.textContent = isRegion ? 'AFFECTED REGIONAL ZONE' : 'INTERPOLATED COORDINATE';
+    badgeEl.className = 'status-badge ' + (item.condition?.includes('HIGH') ? 'adopted' : item.condition?.includes('MODERATE') ? 'pending' : 'not-adopted');
+    coordsEl.textContent = `Lat: ${(item.clickedLat || item.latitude).toFixed(4)}, Lng: ${(item.clickedLng || item.longitude).toFixed(4)}`;
+    gwlEl.textContent = `${item.predicted_gwl_meters} meters bgl`;
+    meterEl.textContent = `${item.groundwaterMeter} / 100`;
+    meterEl.style.color = item.groundwaterMeter >= 70 ? '#16a34a' : item.groundwaterMeter >= 45 ? '#ca8a04' : '#dc2626';
+    condEl.textContent = `${item.condition || 'MODERATE'} (${item.risk || 'Normal'} Risk)`;
+
+    extraEl.innerHTML = `
+      <div><strong>District:</strong> ${escapeHtml(item.district_name || 'Karnal')}</div>
+      <div><strong>Tehsil / Block:</strong> ${escapeHtml(item.tehsil || item.block || '-')}</div>
+      <div><strong>Classification Basis:</strong> CGWB Depth Thresholds &amp; XGBoost ML Model</div>
+    `;
+  }
+}
+
+function findAndInspectNearest(lat, lng) {
+  if (currentPredictions.length === 0) return;
+  let closest = null;
+  let minD = Infinity;
+  currentPredictions.forEach(p => {
+    const d = Math.hypot(p.latitude - lat, p.longitude - lng);
+    if (d < minD) {
+      minD = d;
+      closest = p;
+    }
+  });
+
+  if (closest) {
+    inspectLocation({
+      ...closest,
+      clickedLat: lat,
+      clickedLng: lng
+    }, 'COORDINATE');
+  }
+}
+
+function inspectLocation(item, type) {
+  const placeholder = document.getElementById('inspector-placeholder');
+  const content = document.getElementById('inspector-content');
+  if (!placeholder || !content) return;
+
+  placeholder.style.display = 'none';
+  content.style.display = 'block';
+
+  const titleEl = document.getElementById('inspector-title');
+  const badgeEl = document.getElementById('inspector-badge');
+  const coordsEl = document.getElementById('inspector-coords');
+  const gwlEl = document.getElementById('inspector-gwl');
+  const meterEl = document.getElementById('inspector-meter');
+  const condEl = document.getElementById('inspector-condition');
+  const extraEl = document.getElementById('inspector-extra');
+
+  if (type === 'FARM') {
+    titleEl.textContent = `🌾 ${item.name || `Farm #${item.farm_id}`}`;
+    badgeEl.textContent = 'FARM RECORD OVERLAY';
+    badgeEl.className = 'status-badge adopted';
+    coordsEl.textContent = `Lat: ${item.latitude.toFixed(4)}, Lng: ${item.longitude.toFixed(4)}`;
+    gwlEl.textContent = `${item.local_gwl_meters} meters bgl`;
+    meterEl.textContent = `${item.local_gw_meter} / 100`;
+    meterEl.style.color = item.local_gw_meter >= 70 ? '#16a34a' : item.local_gw_meter >= 45 ? '#ca8a04' : '#dc2626';
+    condEl.textContent = item.local_condition || 'MODERATE AVAILABILITY';
+
+    extraEl.innerHTML = `
+      <div><strong>Owner / Farmer:</strong> ${escapeHtml(item.owner_name || 'Registered Landholder')}</div>
+      <div><strong>Land Area:</strong> ${item.total_land_area_hectares} ha</div>
+      <div><strong>Village:</strong> ${escapeHtml(item.village_name || '-')}</div>
+    `;
+  } else {
+    const isStation = type === 'STATION';
+    titleEl.textContent = `📍 ${item.station_name || item.village_name || 'Observation Point'}`;
+    badgeEl.textContent = isStation ? 'ML PREDICTION STATION' : 'INTERPOLATED MAP LOCATION';
+    badgeEl.className = 'status-badge ' + (item.condition?.includes('HIGH') ? 'adopted' : item.condition?.includes('MODERATE') ? 'pending' : 'not-adopted');
+    coordsEl.textContent = `Lat: ${(item.clickedLat || item.latitude).toFixed(4)}, Lng: ${(item.clickedLng || item.longitude).toFixed(4)}`;
+    gwlEl.textContent = `${item.predicted_gwl_meters} meters bgl`;
+    meterEl.textContent = `${item.groundwaterMeter} / 100`;
+    meterEl.style.color = item.groundwaterMeter >= 70 ? '#16a34a' : item.groundwaterMeter >= 45 ? '#ca8a04' : '#dc2626';
+    condEl.textContent = `${item.condition || 'MODERATE'} (${item.risk || 'Normal'} Risk)`;
+
+    extraEl.innerHTML = `
+      <div><strong>District:</strong> ${escapeHtml(item.district_name || 'Karnal')}</div>
+      <div><strong>Tehsil / Block:</strong> ${escapeHtml(item.tehsil || item.block || '-')}</div>
+      <div><strong>Data Source:</strong> XGBoost Hydrogeological ML Pipeline</div>
+    `;
+  }
 }
 
 // ==========================================
@@ -253,10 +671,11 @@ async function selectFarm(farmId, farmName, villageId = 1) {
   document.getElementById('no-farm-selected-msg').style.display = 'none';
   document.getElementById('records-content').style.display = 'block';
 
-  // Load crop records and audits concurrently
-  const [recRes, auditRes] = await Promise.all([
+  // Load crop records, audits, and all sustainability scores concurrently
+  const [recRes, auditRes, scoreRes] = await Promise.all([
     apiRequest('GET', `/api/farms/${farmId}/crop-records`),
-    apiRequest('GET', '/api/audits')
+    apiRequest('GET', '/api/audits'),
+    apiRequest('GET', '/api/sustainability-scores')
   ]);
 
   const tbody = document.getElementById('crop-records-tbody');
@@ -265,6 +684,7 @@ async function selectFarm(farmId, farmName, villageId = 1) {
   if (recRes.status === 200 && Array.isArray(recRes.data?.data?.records)) {
     const records = recRes.data.data.records;
     const audits = (auditRes.status === 200 && Array.isArray(auditRes.data?.data?.audits)) ? auditRes.data.data.audits : [];
+    const allScores = (scoreRes.status === 200 && Array.isArray(scoreRes.data?.data?.scores)) ? scoreRes.data.data.scores : [];
 
     if (records.length === 0) {
       tbody.innerHTML = '<tr><td colspan="7" class="text-center">No seasonal crop records for this farm yet.</td></tr>';
@@ -289,6 +709,24 @@ async function selectFarm(farmId, farmName, villageId = 1) {
       const cropName = r.crop_name || `Crop ${r.crop_id}`;
       const methodName = r.current_irrigation_method_name || `Method ${r.current_irrigation_method_id}`;
 
+      // Match dynamic score for this farm, season, and year
+      const matchingScore = allScores.find(s => s.farm_id === farmId && s.season_id === r.season_id && String(s.agricultural_year) === String(r.agricultural_year));
+
+      let scoreBtn = `
+        <button onclick="handleCalculateScore(${farmId}, ${r.season_id}, '${escapeHtml(r.agricultural_year)}')" class="btn-small" style="background:#15803d;color:#fff;margin-left:4px;">
+          📊 Calculate Score
+        </button>
+      `;
+
+      if (matchingScore) {
+        const pClass = matchingScore.priority === 'HIGH' ? 'adopted' : matchingScore.priority === 'MEDIUM' ? 'pending' : 'not-adopted';
+        scoreBtn = `
+          <button onclick="openScoreModalFromObject(${escapeHtml(JSON.stringify(JSON.stringify(matchingScore)))})" class="btn-small status-badge ${pClass}" style="margin-left:4px;cursor:pointer;border:none;">
+            Score: ${matchingScore.sustainability_score} (${matchingScore.priority})
+          </button>
+        `;
+      }
+
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${escapeHtml(r.agricultural_year)}</td>
@@ -301,6 +739,7 @@ async function selectFarm(farmId, farmName, villageId = 1) {
           <button onclick="openRecommendationForRecord('${escapeHtml(cropName)}', '${escapeHtml(methodName)}')" class="btn-advisory">
             💡 AI Advisory
           </button>
+          ${scoreBtn}
         </td>
       `;
       tbody.appendChild(tr);
@@ -733,6 +1172,99 @@ async function handleDeleteScheme(schemeId, schemeName) {
     await loadAdminSchemes();
   } else {
     alert(`Failed to delete scheme: ${res.data?.message || 'Error'}`);
+  }
+}
+
+// ==========================================
+// SUSTAINABILITY SCORE WORKFLOW & MODAL
+// ==========================================
+
+async function handleCalculateScore(farmId, seasonId, agriculturalYear) {
+  const res = await apiRequest('POST', `/api/farms/${farmId}/sustainability-score/calculate`, {
+    season_id: seasonId,
+    agricultural_year: agriculturalYear
+  });
+
+  if (res.status === 200 && res.data?.data) {
+    openScoreModal(res.data.data);
+    const farmTitle = document.getElementById('selected-farm-title').textContent;
+    await selectFarm(farmId, farmTitle, selectedFarmVillageId);
+  } else {
+    alert(`Failed to calculate score: ${res.data?.message || 'Error'}`);
+  }
+}
+
+function openScoreModalFromObject(jsonString) {
+  try {
+    const data = JSON.parse(jsonString);
+    openScoreModal(data);
+  } catch (e) {
+    console.error('Error parsing score data:', e);
+  }
+}
+
+function openScoreModal(scoreData) {
+  const modal = document.getElementById('score-modal');
+  const totalEl = document.getElementById('score-modal-total');
+  const badgeEl = document.getElementById('score-modal-priority-badge');
+  const farmInfoEl = document.getElementById('score-modal-farm-info');
+
+  const adoptionEl = document.getElementById('score-modal-adoption');
+  const contEl = document.getElementById('score-modal-continued');
+  const auditEl = document.getElementById('score-modal-audit');
+
+  totalEl.textContent = `${scoreData.sustainability_score || 0} / 100`;
+  badgeEl.textContent = `${scoreData.priority || 'LOW'} INTERVENTION PRIORITY`;
+  badgeEl.className = 'status-badge ' + (scoreData.priority === 'HIGH' ? 'adopted' : scoreData.priority === 'MEDIUM' ? 'pending' : 'not-adopted');
+  
+  farmInfoEl.textContent = `Farm ID: #${scoreData.farm_id} | Season: ${scoreData.season_name || `Season ${scoreData.season_id}`} (${scoreData.agricultural_year})`;
+
+  adoptionEl.textContent = `${scoreData.scores?.adoption || 0} / 50 pts`;
+  contEl.textContent = `${scoreData.scores?.continued_adoption || 0} / 30 pts`;
+  auditEl.textContent = `${scoreData.scores?.audit || 0} / 20 pts`;
+
+  modal.style.display = 'flex';
+}
+
+function closeScoreModal() {
+  document.getElementById('score-modal').style.display = 'none';
+}
+
+async function loadSustainabilityScoresTable() {
+  const tbody = document.getElementById('admin-scores-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="7" class="text-center">Loading sustainability scores...</td></tr>';
+
+  const res = await apiRequest('GET', '/api/sustainability-scores');
+
+  if (res.status === 200 && Array.isArray(res.data?.data?.scores)) {
+    const scores = res.data.data.scores;
+    if (scores.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">No seasonal sustainability scores calculated yet. Scores calculate automatically once farm audits are verified.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    scores.forEach(s => {
+      const pClass = s.priority === 'HIGH' ? 'adopted' : s.priority === 'MEDIUM' ? 'pending' : 'not-adopted';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(s.farm_name || `Farm #${s.farm_id}`)}</strong></td>
+        <td>${escapeHtml(s.village_name || `Village #${s.village_id}`)}</td>
+        <td>${escapeHtml(s.district_name || 'Karnal')}</td>
+        <td>${escapeHtml(s.season_name || `Season ${s.season_id}`)} (${escapeHtml(s.agricultural_year)})</td>
+        <td><strong>${s.sustainability_score} / 100</strong></td>
+        <td><span class="status-badge ${pClass}">${escapeHtml(s.priority)}</span></td>
+        <td>
+          <button onclick="openScoreModalFromObject(${escapeHtml(JSON.stringify(JSON.stringify(s)))})" class="btn-small btn-secondary">
+            View 50/30/20 Breakdown
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } else {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Error loading scores: ${res.data?.message || 'Unauthorized'}</td></tr>`;
   }
 }
 

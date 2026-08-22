@@ -56,6 +56,8 @@ async function runTests() {
   const port = server.address().port;
   baseUrl = `http://127.0.0.1:${port}`;
 
+  await pool.query("DELETE FROM sustainability_scores");
+  await pool.query("DELETE FROM audits WHERE auditor_id IN (SELECT id FROM users WHERE email LIKE '%@test.com')");
   await pool.query("DELETE FROM users WHERE email LIKE '%@test.com'");
 
   let adminToken = null;
