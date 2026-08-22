@@ -79,6 +79,22 @@ Audits (audit_id, record_id, auditor_id, actual_irrigation_method_id, adoption_s
 ## Change Log
 
 ### 2026-08-22
+- **Task**: Authentication Security Hardening — Prohibit ADMIN Public Registration & Geographic Self-Assignment
+- **Files Changed**:
+  - `src/utils/constants.js`
+  - `src/services/auth.service.js`
+  - `tests/auth.test.js`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Defined `PUBLIC_REGISTRATION_ROLES` (`VILLAGE_HEAD`, `AUDITOR`, `GOVERNMENT_EMPLOYEE`), explicitly excluding `ADMIN`.
+  - Rejection of `ADMIN` in public registration with `HTTP 403 Forbidden` (*"Registration as ADMIN is not permitted via public registration"*).
+  - Explicitly excluded `district_id` and `village_id` from registration persistence to guarantee users cannot self-assign geographic authority.
+  - Expanded test suite to 14 automated integration tests covering `ADMIN` registration rejection, invalid role rejection, duplicate email, prevented geographic self-assignment, token authentication, and role authorization.
+- **Verification Performed**:
+  - Executed all 14 integration tests via `npm test`, achieving 100% pass rate.
+  - Verified against PostgreSQL that no `ADMIN` user or geographic assignment is created via public registration.
+
+### 2026-08-22
 - **Task**: Database Schema Implementation (Farms, Agricultural Lookups, Seasonal Farm Crop Records, Audits) & Seeds
 - **Files Changed**:
   - `database/migrations/003_create_farms.sql`

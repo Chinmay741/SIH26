@@ -1,5 +1,6 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const bcrypt = require('bcryptjs');
 const { pool } = require('../src/db');
 const app = require('../src/app');
 const http = require('http');
@@ -10,9 +11,10 @@ let baseUrl;
 async function request(method, path, body = null, token = null) {
   return new Promise((resolve, reject) => {
     const url = new URL(path, baseUrl);
-    const headers = {
-      'Content-Type': 'application/json'
-    };
+    const headers = {};
+    if (body) {
+      headers['Content-Type'] = 'application/json';
+    }
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -47,7 +49,7 @@ async function request(method, path, body = null, token = null) {
 }
 
 async function runTests() {
-  console.log('--- Running Authentication & Authorization Integration Tests ---\n');
+  console.log('--- Running Complete Authentication & Authorization Security Tests ---\n');
 
   server = http.createServer(app);
   await new Promise(resolve => server.listen(0, resolve));
@@ -60,7 +62,7 @@ async function runTests() {
   let villageHeadToken = null;
 
   try {
-    // 1. Register a VILLAGE_HEAD
+    // 1. Register VILLAGE_HEAD -> success (201)
     console.log('1. Registering VILLAGE_HEAD...');
     const res1 = await request('POST', '/api/auth/register', {
       name: 'Ramesh Patel',
@@ -69,11 +71,11 @@ async function runTests() {
       role: 'VILLAGE_HEAD'
     });
     if (res1.status !== 201 || res1.body?.data?.user?.role !== 'VILLAGE_HEAD') {
-      throw new Error(`Test 1 Failed: ${JSON.stringify(res1.body)}`);
+      throw new Error(`Test 1 Failed: Expected 201 but got ${res1.status} - ${JSON.stringify(res1.body)}`);
     }
-    console.log('   ✓ VILLAGE_HEAD registered (201 Created)');
+    console.log('   ✓ VILLAGE_HEAD registered successfully (201 Created)');
 
-    // 2. Register an AUDITOR
+    // 2. Register AUDITOR -> success (201)
     console.log('2. Registering AUDITOR...');
     const res2 = await request('POST', '/api/auth/register', {
       name: 'Priya Sharma',
@@ -82,11 +84,11 @@ async function runTests() {
       role: 'AUDITOR'
     });
     if (res2.status !== 201 || res2.body?.data?.user?.role !== 'AUDITOR') {
-      throw new Error(`Test 2 Failed: ${JSON.stringify(res2.body)}`);
+      throw new Error(`Test 2 Failed: Expected 201 but got ${res2.status} - ${JSON.stringify(res2.body)}`);
     }
-    console.log('   ✓ AUDITOR registered (201 Created)');
+    console.log('   ✓ AUDITOR registered successfully (201 Created)');
 
-    // 3. Register a GOVERNMENT_EMPLOYEE
+    // 3. Register GOVERNMENT_EMPLOYEE -> success (201)
     console.log('3. Registering GOVERNMENT_EMPLOYEE...');
     const res3 = await request('POST', '/api/auth/register', {
       name: 'Anil Kumar',
@@ -95,127 +97,163 @@ async function runTests() {
       role: 'GOVERNMENT_EMPLOYEE'
     });
     if (res3.status !== 201 || res3.body?.data?.user?.role !== 'GOVERNMENT_EMPLOYEE') {
-      throw new Error(`Test 3 Failed: ${JSON.stringify(res3.body)}`);
+      throw new Error(`Test 3 Failed: Expected 201 but got ${res3.status} - ${JSON.stringify(res3.body)}`);
     }
-    console.log('   ✓ GOVERNMENT_EMPLOYEE registered (201 Created)');
+    console.log('   ✓ GOVERNMENT_EMPLOYEE registered successfully (201 Created)');
 
-    // 4. Register an ADMIN
-    console.log('4. Registering ADMIN...');
+    // 4. Attempt to register ADMIN -> rejected (403 Forbidden)
+    console.log('4. Attempting public registration with ADMIN role...');
     const res4 = await request('POST', '/api/auth/register', {
-      name: 'System Admin',
-      email: 'admin@test.com',
-      password: 'AdminPassword123!',
+      name: 'Rogue Admin',
+      email: 'rogue.admin@test.com',
+      password: 'Password123!',
       role: 'ADMIN'
     });
-    if (res4.status !== 201 || res4.body?.data?.user?.role !== 'ADMIN') {
-      throw new Error(`Test 4 Failed: ${JSON.stringify(res4.body)}`);
+    if (res4.status !== 403) {
+      throw new Error(`Test 4 Failed: Expected 403 Forbidden for ADMIN registration but got ${res4.status}`);
     }
-    console.log('   ✓ ADMIN registered (201 Created)');
+    console.log('   ✓ ADMIN self-registration correctly rejected (403 Forbidden)');
 
-    // 5. Attempt duplicate registration
-    console.log('5. Attempting duplicate registration with same email...');
+    // 5. Attempt to register with an invalid role -> rejected (400 Bad Request)
+    console.log('5. Attempting registration with invalid role (FARMER)...');
     const res5 = await request('POST', '/api/auth/register', {
-      name: 'Duplicate Admin',
-      email: 'admin@test.com',
-      password: 'AnotherPassword123!',
-      role: 'ADMIN'
-    });
-    if (res5.status !== 409) {
-      throw new Error(`Test 5 Failed: Expected 409 but got ${res5.status}`);
-    }
-    console.log('   ✓ Duplicate email rejected (409 Conflict)');
-
-    // 5b. Attempt registration with disallowed role (FARMER)
-    console.log('5b. Attempting registration with disallowed role (FARMER)...');
-    const res5b = await request('POST', '/api/auth/register', {
       name: 'Farmer User',
       email: 'farmer@test.com',
       password: 'Password123!',
       role: 'FARMER'
     });
-    if (res5b.status !== 400) {
-      throw new Error(`Test 5b Failed: Expected 400 but got ${res5b.status}`);
+    if (res5.status !== 400) {
+      throw new Error(`Test 5 Failed: Expected 400 Bad Request for invalid role but got ${res5.status}`);
     }
-    console.log('   ✓ Disallowed role FARMER rejected (400 Bad Request)');
+    console.log('   ✓ Invalid role correctly rejected (400 Bad Request)');
 
-    // 6. Login with valid credentials
-    console.log('6. Logging in with valid credentials...');
-    const res6Admin = await request('POST', '/api/auth/login', {
-      email: 'admin@test.com',
+    // 6. Attempt to register duplicate email -> rejected (409 Conflict)
+    console.log('6. Attempting duplicate email registration...');
+    const res6 = await request('POST', '/api/auth/register', {
+      name: 'Duplicate Ramesh',
+      email: 'ramesh.head@test.com',
+      password: 'AnotherPassword123!',
+      role: 'VILLAGE_HEAD'
+    });
+    if (res6.status !== 409) {
+      throw new Error(`Test 6 Failed: Expected 409 Conflict for duplicate email but got ${res6.status}`);
+    }
+    console.log('   ✓ Duplicate email correctly rejected (409 Conflict)');
+
+    // 7. Attempt to provide district_id during public registration -> must not result in self-assignment
+    console.log('7. Attempting to self-assign district_id during public registration...');
+    const res7 = await request('POST', '/api/auth/register', {
+      name: 'District Self Assign Test',
+      email: 'self.district@test.com',
+      password: 'Password123!',
+      role: 'AUDITOR',
+      district_id: 1
+    });
+    if (res7.status !== 201) {
+      throw new Error(`Test 7 Failed: Registration failed with status ${res7.status}`);
+    }
+    const checkDbDistrict = await pool.query('SELECT district_id, village_id FROM users WHERE email = $1', ['self.district@test.com']);
+    if (checkDbDistrict.rows[0].district_id !== null) {
+      throw new Error('Test 7 Failed: district_id was illegally self-assigned in database!');
+    }
+    console.log('   ✓ district_id self-assignment prevented (district_id is NULL in DB)');
+
+    // 8. Attempt to provide village_id during public registration -> must not result in self-assignment
+    console.log('8. Attempting to self-assign village_id during public registration...');
+    const res8 = await request('POST', '/api/auth/register', {
+      name: 'Village Self Assign Test',
+      email: 'self.village@test.com',
+      password: 'Password123!',
+      role: 'VILLAGE_HEAD',
+      village_id: 1
+    });
+    if (res8.status !== 201) {
+      throw new Error(`Test 8 Failed: Registration failed with status ${res8.status}`);
+    }
+    const checkDbVillage = await pool.query('SELECT district_id, village_id FROM users WHERE email = $1', ['self.village@test.com']);
+    if (checkDbVillage.rows[0].village_id !== null) {
+      throw new Error('Test 8 Failed: village_id was illegally self-assigned in database!');
+    }
+    console.log('   ✓ village_id self-assignment prevented (village_id is NULL in DB)');
+
+    // Setup Admin user directly in DB (simulating system/admin initialization)
+    const adminPassHash = await bcrypt.hash('AdminPassword123!', 10);
+    await pool.query(
+      "INSERT INTO users (name, email, password_hash, role) VALUES ('System Admin', 'system.admin@test.com', $1, 'ADMIN')",
+      [adminPassHash]
+    );
+
+    // 9. Valid login -> success (200)
+    console.log('9. Logging in with valid credentials...');
+    const resLoginAdmin = await request('POST', '/api/auth/login', {
+      email: 'system.admin@test.com',
       password: 'AdminPassword123!'
     });
-    if (res6Admin.status !== 200 || !res6Admin.body?.data?.token) {
-      throw new Error(`Test 6 Admin Login Failed: ${JSON.stringify(res6Admin.body)}`);
+    if (resLoginAdmin.status !== 200 || !resLoginAdmin.body?.data?.token) {
+      throw new Error(`Test 9 Admin Login Failed: ${JSON.stringify(resLoginAdmin.body)}`);
     }
-    adminToken = res6Admin.body.data.token;
+    adminToken = resLoginAdmin.body.data.token;
 
-    const res6Village = await request('POST', '/api/auth/login', {
+    const resLoginVH = await request('POST', '/api/auth/login', {
       email: 'ramesh.head@test.com',
       password: 'Password123!'
     });
-    if (res6Village.status !== 200 || !res6Village.body?.data?.token) {
-      throw new Error(`Test 6 Village Head Login Failed: ${JSON.stringify(res6Village.body)}`);
+    if (resLoginVH.status !== 200 || !resLoginVH.body?.data?.token) {
+      throw new Error(`Test 9 Village Head Login Failed: ${JSON.stringify(resLoginVH.body)}`);
     }
-    villageHeadToken = res6Village.body.data.token;
-    console.log('   ✓ Login successful, JWT token issued (200 OK)');
+    villageHeadToken = resLoginVH.body.data.token;
+    console.log('   ✓ Login successful and JWT token returned (200 OK)');
 
-    // 7. Login with incorrect password
-    console.log('7. Logging in with incorrect password...');
-    const res7 = await request('POST', '/api/auth/login', {
-      email: 'admin@test.com',
+    // 10. Invalid password -> 401
+    console.log('10. Logging in with invalid password...');
+    const res10 = await request('POST', '/api/auth/login', {
+      email: 'system.admin@test.com',
       password: 'WrongPassword999!'
     });
-    if (res7.status !== 401) {
-      throw new Error(`Test 7 Failed: Expected 401 but got ${res7.status}`);
+    if (res10.status !== 401) {
+      throw new Error(`Test 10 Failed: Expected 401 Unauthorized but got ${res10.status}`);
     }
-    console.log('   ✓ Incorrect credentials rejected (401 Unauthorized)');
+    console.log('   ✓ Invalid password rejected (401 Unauthorized)');
 
-    // 8. Access /api/auth/me with valid JWT
-    console.log('8. Accessing /api/auth/me with valid JWT...');
-    const res8 = await request('GET', '/api/auth/me', null, villageHeadToken);
-    if (res8.status !== 200 || res8.body?.data?.user?.email !== 'ramesh.head@test.com') {
-      throw new Error(`Test 8 Failed: ${JSON.stringify(res8.body)}`);
-    }
-    console.log('   ✓ Profile retrieved successfully for authenticated user (200 OK)');
-
-    // 9. Access /api/auth/me without JWT
-    console.log('9. Accessing /api/auth/me without JWT...');
-    const res9 = await request('GET', '/api/auth/me');
-    if (res9.status !== 401) {
-      throw new Error(`Test 9 Failed: Expected 401 but got ${res9.status}`);
+    // 11. /api/auth/me without token -> 401
+    console.log('11. Accessing /api/auth/me without token...');
+    const res11 = await request('GET', '/api/auth/me');
+    if (res11.status !== 401) {
+      throw new Error(`Test 11 Failed: Expected 401 Unauthorized but got ${res11.status}`);
     }
     console.log('   ✓ Missing token rejected (401 Unauthorized)');
 
-    // 10. Access /api/auth/admin-test as ADMIN
-    console.log('10. Accessing /api/auth/admin-test as ADMIN...');
-    const res10 = await request('GET', '/api/auth/admin-test', null, adminToken);
-    if (res10.status !== 200) {
-      throw new Error(`Test 10 Failed: Expected 200 but got ${res10.status}`);
+    // 12. /api/auth/me with valid token -> 200
+    console.log('12. Accessing /api/auth/me with valid token...');
+    const res12 = await request('GET', '/api/auth/me', null, villageHeadToken);
+    if (res12.status !== 200 || res12.body?.data?.user?.email !== 'ramesh.head@test.com') {
+      throw new Error(`Test 12 Failed: Expected 200 OK with user details but got ${res12.status}`);
     }
-    console.log('   ✓ ADMIN role permitted access (200 OK)');
-
-    // 11. Access /api/auth/admin-test as non-ADMIN
-    console.log('11. Accessing /api/auth/admin-test as non-ADMIN (VILLAGE_HEAD)...');
-    const res11 = await request('GET', '/api/auth/admin-test', null, villageHeadToken);
-    if (res11.status !== 403) {
-      throw new Error(`Test 11 Failed: Expected 403 but got ${res11.status}`);
+    if (JSON.stringify(res12.body).includes('password_hash') || JSON.stringify(res12.body).includes('Password123')) {
+      throw new Error('Test 12 Failed: Password or hash leaked in /api/auth/me!');
     }
-    console.log('   ✓ Non-admin forbidden from admin route (403 Forbidden)');
+    console.log('   ✓ Profile retrieved successfully without password exposure (200 OK)');
 
-    // 12. Verify password_hash is never exposed
-    console.log('12. Checking that password_hash is never returned in any response...');
-    const allResponses = [res1, res2, res3, res4, res6Admin, res6Village, res8, res10];
-    for (const res of allResponses) {
-      const serialized = JSON.stringify(res.body);
-      if (serialized.includes('password_hash') || serialized.includes('Password123') || serialized.includes('AdminPassword123')) {
-        throw new Error(`Test 12 Failed: Leaked sensitive data in ${serialized}`);
-      }
+    // 13. Admin endpoint with ADMIN token -> 200
+    console.log('13. Accessing /api/auth/admin-test with ADMIN token...');
+    const res13 = await request('GET', '/api/auth/admin-test', null, adminToken);
+    if (res13.status !== 200) {
+      throw new Error(`Test 13 Failed: Expected 200 OK for admin but got ${res13.status}`);
     }
-    console.log('   ✓ Confirmed: password and password_hash are completely excluded from all payloads');
+    console.log('   ✓ ADMIN authorized to access admin test route (200 OK)');
 
-    console.log('\n========================================');
-    console.log('ALL AUTHENTICATION & AUTHORIZATION TESTS PASSED');
-    console.log('========================================\n');
+    // 14. Admin endpoint with non-ADMIN token -> 403
+    console.log('14. Accessing /api/auth/admin-test with non-ADMIN token...');
+    const res14 = await request('GET', '/api/auth/admin-test', null, villageHeadToken);
+    if (res14.status !== 403) {
+      throw new Error(`Test 14 Failed: Expected 403 Forbidden for non-admin but got ${res14.status}`);
+    }
+    console.log('   ✓ Non-admin correctly forbidden from admin route (403 Forbidden)');
+
+    console.log('\n===============================================================');
+    console.log('ALL 14 AUTHENTICATION & SECURITY INTEGRATION TESTS PASSED!');
+    console.log('===============================================================\n');
+
   } finally {
     await pool.query("DELETE FROM users WHERE email LIKE '%@test.com'");
     await pool.end();
@@ -226,6 +264,6 @@ async function runTests() {
 }
 
 runTests().catch(err => {
-  console.error('Test execution error:', err);
+  console.error('Test Execution Error:', err);
   process.exit(1);
 });

@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { query } = require('../db');
-const { ALLOWED_ROLES } = require('../utils/constants');
+const { PUBLIC_REGISTRATION_ROLES } = require('../utils/constants');
 
 const register = async ({ name, email, password, role }) => {
   // 1. Validation
@@ -31,8 +31,20 @@ const register = async ({ name, email, password, role }) => {
     throw error;
   }
 
-  if (!role || !ALLOWED_ROLES.includes(role)) {
-    const error = new Error(`Invalid role. Allowed roles are: ${ALLOWED_ROLES.join(', ')}`);
+  if (!role || typeof role !== 'string') {
+    const error = new Error(`Role is required. Allowed public registration roles are: ${PUBLIC_REGISTRATION_ROLES.join(', ')}`);
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (role === 'ADMIN') {
+    const error = new Error('Registration as ADMIN is not permitted via public registration');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (!PUBLIC_REGISTRATION_ROLES.includes(role)) {
+    const error = new Error(`Invalid role. Allowed public registration roles are: ${PUBLIC_REGISTRATION_ROLES.join(', ')}`);
     error.statusCode = 400;
     throw error;
   }
@@ -49,9 +61,9 @@ const register = async ({ name, email, password, role }) => {
   const saltRounds = 10;
   const passwordHash = await bcrypt.hash(password, saltRounds);
 
-  // 4. Insert user
+  // 4. Insert user (explicitly inserting only name, email, password_hash, role; geographic self-assignment ignored/disallowed)
   const result = await query(
-    'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role, created_at',
+    'INSERT INTO users (name, email, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role, district_id, village_id, created_at',
     [name.trim(), normalizedEmail, passwordHash, role]
   );
 
@@ -69,7 +81,7 @@ const login = async ({ email, password }) => {
 
   // Find user by email
   const result = await query(
-    'SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = $1',
+    'SELECT id, name, email, password_hash, role, district_id, village_id, created_at FROM users WHERE email = $1',
     [normalizedEmail]
   );
 
@@ -113,6 +125,8 @@ const login = async ({ email, password }) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      district_id: user.district_id,
+      village_id: user.village_id,
       created_at: user.created_at
     }
   };
