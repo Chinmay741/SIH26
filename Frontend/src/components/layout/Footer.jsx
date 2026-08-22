@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Droplets, ShieldCheck, HelpCircle, FileText, CheckCircle } from "lucide-react";
+import { JalSaarthiLogo } from "../common/JalSaarthiLogo";
+import { ShieldCheck, HelpCircle, FileText, CheckCircle } from "lucide-react";
 
 export function Footer({ onOpenMethodology }) {
   return (
@@ -10,14 +11,7 @@ export function Footer({ onOpenMethodology }) {
           
           {/* Column 1: Brand & Purpose */}
           <div className="md:col-span-2 space-y-3">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded bg-[#60a77e] text-white">
-                <Droplets className="h-4 w-4" />
-              </div>
-              <span className="font-semibold text-[#022b17] text-base">
-                CGWB Groundwater PS
-              </span>
-            </div>
+            <JalSaarthiLogo variant="light" size="md" />
             <p className="text-sm text-[#4b6656] max-w-md leading-relaxed">
               A comprehensive decision-support system designed to monitor, forecast, and assess groundwater aquifer trends across India to support evidence-informed water resource stewardship.
             </p>

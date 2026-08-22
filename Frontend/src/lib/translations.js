@@ -1,7 +1,7 @@
 export const TRANSLATIONS = {
   en: {
     // Brand & Navigation
-    brandName: "JalDrishti Krishi",
+    brandName: "JalSaarthi",
     brandSubtitle: "Smart Groundwater & Agricultural Intervention Platform",
     navHome: "Home",
     navAbout: "How it Works",
@@ -16,7 +16,7 @@ export const TRANSLATIONS = {
     language: "Language",
 
     // Workflow
-    workflowTitle: "Closed-Loop Agricultural Groundwater Workflow",
+    workflowTitle: "Groundwater Intervention Cycle",
     workflowSubtitle: "From risk detection to seasonal verification and government prioritization",
     stepPredict: "1. Predict",
     stepPredictDesc: "Groundwater depletion & risk mapping",
@@ -190,13 +190,13 @@ export const TRANSLATIONS = {
     auditModalGeoProofVerified: "GPS Lat/Long Verified at Plot",
 
     // Village Leader Dashboard
-    villageDashTitle: "Village Chief / Gram Pradhan Agricultural Portal",
-    villageDashSubtitle: "Local Farmer Database, Groundwater Advisory & Scheme Facilitation",
-    villageCardScore: "Village Sustainability Score",
+    villageDashTitle: "Gram Panchayat Groundwater & Agriculture Administration",
+    villageDashSubtitle: "Village Farmer Records, Aquifer Monitoring & Scheme Facilitation",
+    villageCardScore: "Groundwater Recovery Score",
     villageCardAdopting: "Farmers Adopting Drip/Sprinkler",
-    villageCardAudited: "Verified Successful Audits",
+    villageCardAudited: "Audits Completed",
     villageCardCompliance: "Scheme Compliance Rate",
-    villageCardWaterSaved: "Est. Seasonal Water Conserved",
+    villageCardWaterSaved: "Water Saved This Season",
 
     villageFarmerDbTitle: "Village Farmer Database & Seasonal Records",
     villageFarmerDbSubtitle: "Maintained by Village Chief across consecutive agricultural cycles",
@@ -216,8 +216,8 @@ export const TRANSLATIONS = {
     villageGisRechargeLabel: "Check Dam Recharge Index",
     villageGisAdviceLabel: "Village Water Advisory",
 
-    villageAdvisoryTitle: "Precision Irrigation Advisory Engine",
-    villageAdvisorySubtitle: "Formulation: Crop + Land Area + Groundwater Risk + Current Irrigation → Recommended Method",
+    villageAdvisoryTitle: "Irrigation Recommendations",
+    villageAdvisorySubtitle: "Targeted crop irrigation methods based on local aquifer risk and soil profile",
     villageAdvisoryReason: "Water Saving Rationale",
     villageAdvisoryExpectedSaving: "Expected Water Conservation",
 
@@ -236,7 +236,7 @@ export const TRANSLATIONS = {
     villageModalBorewellDepth: "Borewell Depth (Meters)",
 
     // Auth
-    authModalTitle: "Sign In to JalDrishti Krishi",
+    authModalTitle: "Sign In to JalSaarthi",
     authModalSubtitle: "Select your role to enter the personalized dashboard",
     authRoleSelect: "Select Your Access Role",
     authRoleVillage: "Village Leader / Chief",
@@ -259,7 +259,7 @@ export const TRANSLATIONS = {
 
   hi: {
     // Brand & Navigation
-    brandName: "जलदृष्टि कृषि",
+    brandName: "जलसारथी",
     brandSubtitle: "स्मार्ट भूजल प्रबंधन एवं कृषि हस्तक्षेप प्रणाली",
     navHome: "मुख्य पृष्ठ",
     navAbout: "कार्यप्रणाली",
@@ -474,8 +474,8 @@ export const TRANSLATIONS = {
     villageGisRechargeLabel: "चेकडैम पुनर्भरण सूचकांक",
     villageGisAdviceLabel: "ग्राम जल परामर्श",
 
-    villageAdvisoryTitle: "सटीक सिंचाई संस्तुति प्रणाली",
-    villageAdvisorySubtitle: "नियम: फसल + जमीन + भूजल स्तर + पुरानी विधि → नई संस्तुत विधि",
+    villageAdvisoryTitle: "संस्तुत सिंचाई विधियां (सिफारिशें)",
+    villageAdvisorySubtitle: "भूजल स्तर एवं फसल की जरूरत अनुसार निर्धारित वैज्ञानिक सिंचाई विधियां",
     villageAdvisoryReason: "पानी बचत का वैज्ञानिक कारण",
     villageAdvisoryExpectedSaving: "संभावित जल बचत",
 
@@ -494,7 +494,7 @@ export const TRANSLATIONS = {
     villageModalBorewellDepth: "नलकूप गहराई (मीटर में)",
 
     // Auth
-    authModalTitle: "जलदृष्टि कृषि पोर्टल में प्रवेश करें",
+    authModalTitle: "जलसारथी पोर्टल में प्रवेश करें",
     authModalSubtitle: "संबंधित डैशबोर्ड में जाने हेतु अपनी भूमिका चुनें",
     authRoleSelect: "अपनी भूमिका चुनें",
     authRoleVillage: "ग्राम प्रधान / मुखिया",
@@ -517,7 +517,7 @@ export const TRANSLATIONS = {
 
   hr: {
     // Brand & Navigation (Haryanvi Authentic)
-    brandName: "जलदृष्टि कृषि",
+    brandName: "जलसारथी",
     brandSubtitle: "भूजल बचावण अर खेती सुधार का डिजिटल मंच",
     navHome: "घर (Home)",
     navAbout: "किसे काम करे सै",
@@ -732,8 +732,8 @@ export const TRANSLATIONS = {
     villageGisRechargeLabel: "जोहड़/तालाब का पाणी रिचार्ज",
     villageGisAdviceLabel: "गाँव खातर जरूरी सलाह",
 
-    villageAdvisoryTitle: "सटीक सिंचाई सलाह प्रणाली",
-    villageAdvisorySubtitle: "नियम: फसल + जमीन + पाणी का हाल + पुराना तरीका → सही नया तरीका",
+    villageAdvisoryTitle: "सिंचाई सलाह अर सही तरीके",
+    villageAdvisorySubtitle: "फसल अर जमीन के हिसाब तैं पाणी बचावण आळे सही तरीके",
     villageAdvisoryReason: "पाणी बचत का फायदा",
     villageAdvisoryExpectedSaving: "कितणा पाणी बचेगा",
 
@@ -752,7 +752,7 @@ export const TRANSLATIONS = {
     villageModalBorewellDepth: "बोर की गहराई (मीटर)",
 
     // Auth
-    authModalTitle: "जलदृष्टि पोर्टल म्हां खाता खोलो",
+    authModalTitle: "जलसारथी पोर्टल म्हां खाता खोलो",
     authModalSubtitle: "आपणा काम चुणकै डैशबोर्ड म्हां जाओ",
     authRoleSelect: "आपणा पद चुणो",
     authRoleVillage: "गाँव का प्रधान / मुखिया",
