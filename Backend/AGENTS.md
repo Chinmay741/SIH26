@@ -59,7 +59,7 @@ Audits (audit_id, record_id, auditor_id, actual_irrigation_method_id, adoption_s
 - [ ] Controllers
 - [x] PostgreSQL connection
 - [x] Database schema
-- [ ] Application APIs
+- [x] Application APIs (Farms, Seasonal Crop Records, & Audits completed)
 - [x] Authentication
 - [ ] GEE integration
 - [ ] ML integration
@@ -77,6 +77,120 @@ Audits (audit_id, record_id, auditor_id, actual_irrigation_method_id, adoption_s
 - Before modifying existing architecture, explain why the change is necessary.
 
 ## Change Log
+
+### 2026-08-22
+- **Task**: End-to-End Prototype Demo Dashboard Implementation & Seed Schemes
+- **Files Changed**:
+  - `frontend/index.html`
+  - `frontend/style.css`
+  - `frontend/app.js`
+  - `src/app.js`
+  - `database/seeds/003_schemes_seed.sql`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - **Single Responsive Prototype Client**: Implemented a vanilla HTML/CSS/JS client in `frontend/` served directly by Express at `http://localhost:3000/`. Zero build tools, frameworks, or mock APIs.
+  - **Role-Based Dynamic Views**:
+    1. **Village Head Dashboard**: Manages farms in assigned village (`GET/POST /api/farms`), adds and views seasonal crop records (`GET/POST /api/farms/:farm_id/crop-records`), views audit verification results (read-only), and browses the informational government schemes catalog (`GET /api/schemes`).
+    2. **Auditor Dashboard**: Displays a rapid verification grid of district farms and seasonal records (`GET /api/audits`), allowing one-click verification of irrigation adoption (`POST/PUT /api/audits`).
+    3. **Admin Dashboard**: Provides full CRUD management of the informational government schemes catalog (`GET/POST/PUT/DELETE /api/schemes`).
+  - **Prototype Credit Representation**: Confirmed that a "credit" in this prototype is strictly the verified status indicator (`ADOPTED`) resulting from an auditor field audit. No credit wallet, credit balance, spending, transaction ledger, or redemption logic exists.
+  - **Demo Schemes Seed**: Seeded 5 realistic demo government schemes into PostgreSQL (`database/seeds/003_schemes_seed.sql`).
+  - **Live API Monitor**: Displays the exact HTTP method, endpoint, status code, and response body for every real request.
+- **Verification Performed**:
+  - Seeded 5 demo schemes into PostgreSQL `backend_db`.
+  - Created and executed `scratch/test_prototype_e2e.js` validating complete end-to-end user workflows for Village Head, Auditor, and Admin against live Express HTTP endpoints.
+  - Confirmed 100% pass rate across the full 91-test automated integration suite (`npm test`).
+
+### 2026-08-22
+- **Task**: Informational Government Scheme API Layer Implementation & Role Authorization
+- **Files Changed**:
+  - `database/migrations/007_create_schemes.sql`
+  - `src/services/scheme.service.js`
+  - `src/controllers/scheme.controller.js`
+  - `src/routes/scheme.routes.js`
+  - `src/app.js`
+  - `tests/scheme.test.js`
+  - `package.json`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - **Informational Scope Only**: Schemes serve strictly as informative content (name, description, government level, benefits, eligibility text, application instructions, and external official portal link). Zero physical provisioning, zero subsidy processing, and zero credit redemption linkage.
+  - **Admin Exclusive Write Authority**: Only `ADMIN` role can create (`POST /api/schemes`), update (`PUT /api/schemes/:id`), or delete (`DELETE /api/schemes/:id`) schemes.
+  - **Authenticated Read Access**: All authenticated system users (`VILLAGE_HEAD`, `AUDITOR`, `GOVERNMENT_EMPLOYEE`, `ADMIN`) can view available schemes (`GET /api/schemes` and `GET /api/schemes/:id`).
+  - **Non-Admin Write Protection**: Modification/deletion attempts by non-admin roles return `HTTP 403 Forbidden`.
+  - **Input Validation**: Validates required name, description, and external URL format (http/https).
+  - Parameterized all SQL queries against SQL injection.
+- **Verification Performed**:
+  - Applied migration `007_create_schemes.sql` against `backend_db`.
+  - Implemented 22 automated integration tests in `tests/scheme.test.js` verifying authentication, admin CRUD workflows, non-admin write/delete rejection, input validation, 404 handling, and database persistence.
+  - Executed full test suite (91 integration tests: 14 Auth + 12 Farm + 23 Crop Record + 20 Audit + 22 Scheme) achieving 100% pass rate.
+
+### 2026-08-22
+- **Task**: Seasonal Crop Record API Layer Implementation & Geographic Authorization
+- **Files Changed**:
+  - `src/services/cropRecord.service.js`
+  - `src/controllers/cropRecord.controller.js`
+  - `src/routes/cropRecord.routes.js`
+  - `src/app.js`
+  - `tests/cropRecord.test.js`
+  - `package.json`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - **Village Head Exclusive Write Authority**: Only `VILLAGE_HEAD` role can create (`POST /api/farms/:farm_id/crop-records`) and update (`PUT /api/crop-records/:id`) seasonal crop records for farms belonging to their assigned `village_id`.
+  - **Auditor Read Access & District Scoping**: `AUDITOR` role is granted read-only access (`GET /api/farms/:farm_id/crop-records` and `GET /api/crop-records/:id`) strictly bounded to farms situated in their assigned `district_id` (`farms` $\rightarrow$ `villages.district_id`). Write attempts by auditors return `HTTP 403 Forbidden`.
+  - **Composite Uniqueness Enforcement**: Enforces the schema constraint `UNIQUE(farm_id, season_id, agricultural_year, crop_id)` on creation and updates, returning `HTTP 409 Conflict` on duplicate attempts without overwriting existing data.
+  - **Farm ID Immutability**: `farm_id` cannot be changed on update to prevent cross-farm translocation of agricultural history.
+  - **Independence from Audits**: Seasonal crop records maintain pure agricultural data (season, year, crop, area, current irrigation method) completely separate from audit records.
+  - Parameterized all SQL queries against SQL injection.
+- **Verification Performed**:
+  - Implemented 23 automated integration tests in `tests/cropRecord.test.js` verifying authentication, Village Head village-level authorization, Auditor district-level read access, Auditor write blocking, duplicate conflict rejection, IDOR security, and database persistence.
+  - Executed full test suite (69 integration tests: 14 Auth + 12 Farm + 23 Crop Record + 20 Audit) achieving 100% pass rate.
+
+### 2026-08-22
+- **Task**: Audit Verification API Layer Implementation & District-Level Geographic Authorization
+- **Files Changed**:
+  - `src/services/audit.service.js`
+  - `src/controllers/audit.controller.js`
+  - `src/routes/audit.routes.js`
+  - `src/app.js`
+  - `tests/audit.test.js`
+  - `package.json`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - **Auditor Role Restriction for Write Operations**: Only `AUDITOR` role can create (`POST /api/audits`) or update (`PUT /api/audits/:id`) audit verification records. Other roles (`VILLAGE_HEAD`, `GOVERNMENT_EMPLOYEE`, `ADMIN`) receive `HTTP 403 Forbidden`.
+  - **Server-Side District-Level Authorization**: An auditor's assigned `district_id` must match the crop record's farm's village's `district_id` (`farm_crop_records` $\rightarrow$ `farms` $\rightarrow$ `villages.district_id`). Any cross-district attempt returns `HTTP 403 Forbidden`.
+  - **Village Head Read Access**: `VILLAGE_HEAD` users are permitted read access (`GET /api/audits` and `GET /api/audits/:id`) strictly for audits associated with farms in their assigned `village_id`, while write/tamper attempts return `HTTP 403 Forbidden`.
+  - **IDOR Protection**: Full cross-district and cross-village defense prevents enumeration or retrieval of audit records outside authorized jurisdictions.
+  - **Auditor Ownership & Immutability**: The authenticated user's ID is automatically assigned as `auditor_id` on creation and is immutable during updates.
+  - **Schema Note on Audit Uniqueness**: The current schema does not have a `UNIQUE(record_id)` constraint on the `audits` table, allowing multiple or longitudinal verification visits per crop record while maintaining relational integrity.
+  - Parameterized all SQL queries against SQL injection.
+- **Verification Performed**:
+  - Implemented 20 automated integration tests in `tests/audit.test.js` testing unauthenticated access, invalid JWT, role rejection, district authorization, cross-district rejection, IDOR security protection, Village Head read access and write rejection, auditor ID immutability, input validation, and PostgreSQL persistence.
+  - Executed full test suite (46 integration tests: 14 Auth + 12 Farm + 20 Audit) achieving 100% pass rate.
+
+### 2026-08-22
+- **Task**: Farm Management API Layer Implementation & Geographic Authorization
+- **Files Changed**:
+  - `src/services/farm.service.js`
+  - `src/controllers/farm.controller.js`
+  - `src/routes/farm.routes.js`
+  - `src/app.js`
+  - `tests/farm.test.js`
+  - `package.json`
+  - `AGENTS.md`
+- **Important Decisions & Architecture Notes**:
+  - Implemented Farm CRUD service layer restricted to `VILLAGE_HEAD` role.
+  - **Server-Side Geographic Authorization**: A `VILLAGE_HEAD` can only create, list, inspect, and update farms belonging to their assigned `village_id`.
+  - **IDOR Protection & Cross-Village Defense**: Any attempt to access or update farms in another village returns `HTTP 403 Forbidden`.
+  - **Immutable Village Assignment**: `village_id` is validated on creation and made immutable on update.
+  - Parameterized all SQL queries against SQL injection.
+  - Endpoints:
+    - `POST /api/farms`: Create farm in assigned village (201 Created).
+    - `GET /api/farms`: Retrieve all farms in assigned village (200 OK).
+    - `GET /api/farms/:id`: Retrieve single farm details within village jurisdiction (200 OK / 403 / 404).
+    - `PUT /api/farms/:id`: Update farm details within village jurisdiction (200 OK / 403 / 404).
+- **Verification Performed**:
+  - Created 12 automated integration tests in `tests/farm.test.js` testing unauthenticated access, non-village-head role rejection, cross-village creation rejection, filtered list retrieval, IDOR protection on single farm retrieval, cross-village update rejection, immutable village ID enforcement, input validation, and 404 handling.
+  - Executed entire test suite (26 integration tests: 14 Auth + 12 Farm) achieving 100% pass rate.
 
 ### 2026-08-22
 - **Task**: Authentication Security Hardening — Prohibit ADMIN Public Registration & Geographic Self-Assignment
