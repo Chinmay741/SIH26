@@ -55,7 +55,7 @@
       <div class="quick-login-grid">
         <div class="quick-login-card">
           <strong>Village Head (Gharaunda Village)</strong>
-          <p>Manages village farms &amp; seasonal crop records. Views audit results and schemes.</p>
+          <p>Manages village farms &amp; seasonal crop records. Runs AI irrigation recommendations, views audit results &amp; schemes.</p>
           <button onclick="quickLogin('vhead.gharaunda@demo.com')" class="btn-secondary">Login as Village Head</button>
         </div>
         <div class="quick-login-card">
@@ -129,7 +129,7 @@
             </div>
             
             <div id="farm-crop-records-view">
-              <p class="text-muted" id="no-farm-selected-msg">Click "View Records" on any farm on the left to inspect seasonal crop history and auditor verification statuses.</p>
+              <p class="text-muted" id="no-farm-selected-msg">Click "View Records" on any farm on the left to inspect seasonal crop history, AI irrigation recommendations, and auditor verification statuses.</p>
               
               <div id="records-content" style="display: none;">
                 <div class="table-container">
@@ -142,6 +142,7 @@
                         <th>Area</th>
                         <th>Current Method</th>
                         <th>Audit Status</th>
+                        <th>AI Advisory</th>
                       </tr>
                     </thead>
                     <tbody id="crop-records-tbody"></tbody>
@@ -191,6 +192,37 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Interactive Smart Recommendation Engine Simulator -->
+      <div class="card mt-20">
+        <div class="card-header-flex">
+          <h4>💡 Smart Irrigation Advisory Engine (Live Decision Engine)</h4>
+          <span class="prototype-badge" style="background:#0284c7;">GROUNDWATER &amp; CLIMATE AI</span>
+        </div>
+        <p class="text-muted">Simulate and evaluate scientific irrigation recommendations combining local groundwater table depth, Open-Meteo live rainfall forecasts, and soil texture.</p>
+        
+        <div class="form-row mt-10">
+          <div class="form-group">
+            <label>Select Crop:</label>
+            <select id="rec-sim-crop">
+              <option value="Rice">Rice / Paddy (धान / जीरी) - Very High Water</option>
+              <option value="Wheat">Wheat (गेहूं) - Medium Water</option>
+              <option value="Cotton">Cotton (कपास) - Medium Water</option>
+              <option value="Millet">Millet / Bajra (बाजरा) - Low Water</option>
+              <option value="Mustard">Mustard (सरसों) - Low Water</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Current Irrigation Practice:</label>
+            <select id="rec-sim-practice">
+              <option value="Flood">Flood Irrigation (पारंपरिक बहाव)</option>
+              <option value="Sprinkler">Sprinkler Irrigation (फव्वारा सिंचाई)</option>
+              <option value="Drip">Drip Irrigation (टपक सिंचाई)</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="runDirectRecommendation()" class="btn-primary" style="background:#059669;">⚡ Generate AI Recommendation Report</button>
       </div>
 
       <!-- Government Schemes Informational Section -->
@@ -273,6 +305,83 @@
         </div>
       </div>
     </section>
+
+    <!-- RECOMMENDATION MODAL -->
+    <div id="rec-modal" class="modal" style="display: none;">
+      <div class="modal-content" style="width: 650px; max-width: 95%;">
+        <div class="card-header-flex">
+          <h4 style="color:#0284c7;">🌱 AI Irrigation Advisory &amp; Climate Diagnostics</h4>
+          <button onclick="closeRecModal()" class="btn-small">&times;</button>
+        </div>
+
+        <div id="rec-modal-loading" class="text-center py-20" style="display: none;">
+          <p>Running multi-factor rule engine (Groundwater Table, Rainfall Forecast, Soil Profile)...</p>
+        </div>
+
+        <div id="rec-modal-body">
+          <div class="rec-highlight-card mb-10">
+            <div class="rec-header-status">
+              <span id="rec-action-badge" class="status-badge adopted">CHANGE RECOMMENDED</span>
+              <span id="rec-gw-badge" class="status-badge not-adopted">CRITICAL GROUNDWATER</span>
+            </div>
+            <div class="rec-title-row mt-10">
+              <div>
+                <small class="text-muted">CURRENT PRACTICE</small>
+                <div id="rec-current-text" style="font-weight: bold; color: #dc2626;">Flood Irrigation</div>
+              </div>
+              <div style="font-size: 1.5rem;">➔</div>
+              <div>
+                <small class="text-muted">RECOMMENDED PRACTICE</small>
+                <div id="rec-recommended-text" style="font-weight: bold; color: #059669;">Drip Irrigation (टपक सिंचाई)</div>
+              </div>
+            </div>
+
+            <div class="rec-savings-grid mt-10">
+              <div class="rec-saving-item">
+                <span class="saving-val" id="rec-water-saved-pct">55%</span>
+                <span class="saving-lbl">Water Saved</span>
+              </div>
+              <div class="rec-saving-item">
+                <span class="saving-val" id="rec-water-saved-vol">4,800 m³/ha</span>
+                <span class="saving-lbl">Volume Saved</span>
+              </div>
+              <div class="rec-saving-item">
+                <span class="saving-val" id="rec-energy-saved-pct">40%</span>
+                <span class="saving-lbl">Pumping Energy Saved</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Environmental Diagnostics Grid -->
+          <h5>Environmental &amp; Geolocation Diagnostics</h5>
+          <div class="diagnostics-grid mt-10">
+            <div class="diag-card">
+              <strong>💧 Groundwater Depth</strong>
+              <div id="diag-gw-val">10.5 m bgl</div>
+              <small id="diag-gw-trend" class="text-muted">Trend: Declining</small>
+            </div>
+            <div class="diag-card">
+              <strong>🌧️ Rainfall &amp; Weather</strong>
+              <div id="diag-weather-val">Rain: 24.3 mm (Forecast: 7.4 mm)</div>
+              <small id="diag-weather-temp" class="text-muted">Temp: 30.8°C | ET₀: 4.2 mm/d</small>
+            </div>
+            <div class="diag-card">
+              <strong>🌍 Soil Profile</strong>
+              <div id="diag-soil-type">Loamy Alluvium</div>
+              <small id="diag-soil-texture" class="text-muted">Texture: Medium</small>
+            </div>
+          </div>
+
+          <!-- Agronomic Reasons -->
+          <h5 class="mt-10">Agronomic Rationale</h5>
+          <ul id="rec-reasons-list" class="reasons-list mt-10"></ul>
+
+          <div class="modal-actions mt-10">
+            <button onclick="closeRecModal()" class="btn-secondary">Close Advisory</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- AUDIT VERIFICATION MODAL -->
     <div id="audit-modal" class="modal" style="display: none;">

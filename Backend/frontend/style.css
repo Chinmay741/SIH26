@@ -121,6 +121,7 @@ body {
 .mt-10 { margin-top: 10px; }
 .mt-20 { margin-top: 20px; }
 .mb-10 { margin-bottom: 10px; }
+.py-20 { padding: 20px 0; }
 
 hr {
   border: 0;
@@ -224,6 +225,16 @@ button {
 }
 .btn-verify:hover { background: #0369a1; }
 
+.btn-advisory {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  font-weight: 600;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+.btn-advisory:hover { background: #d1fae5; }
+
 .btn-danger {
   background: #fee2e2;
   color: #dc2626;
@@ -311,6 +322,85 @@ tr:hover td {
   font-size: 0.85rem;
   color: #475569;
   margin-bottom: 6px;
+}
+
+/* RECOMMENDATION ADVISORY CARD & DIAGNOSTICS */
+.rec-highlight-card {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 16px;
+}
+
+.rec-header-status {
+  display: flex;
+  justify-content: space-between;
+}
+
+.rec-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid #dcfce7;
+}
+
+.rec-savings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  text-align: center;
+}
+
+.rec-saving-item {
+  background: #fff;
+  padding: 8px 6px;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+}
+
+.saving-val {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #059669;
+}
+
+.saving-lbl {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.diagnostics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.diag-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 0.85rem;
+}
+
+.diag-card strong {
+  display: block;
+  color: #1e293b;
+  margin-bottom: 4px;
+}
+
+.reasons-list {
+  padding-left: 20px;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.reasons-list li {
+  margin-bottom: 4px;
 }
 
 /* LAYOUTS */

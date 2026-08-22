@@ -3,6 +3,7 @@ const TOKEN_KEY = 'jwt_prototype_token';
 
 let currentUser = null;
 let selectedFarmId = null;
+let selectedFarmVillageId = null;
 let auditorGridData = [];
 
 // ==========================================
@@ -21,6 +22,7 @@ function removeToken() {
   localStorage.removeItem(TOKEN_KEY);
   currentUser = null;
   selectedFarmId = null;
+  selectedFarmVillageId = null;
   auditorGridData = [];
 }
 
@@ -186,6 +188,7 @@ async function loadVillageFarms() {
 
     if (farms[0].village_name) {
       document.getElementById('vh-village-name').textContent = `${farms[0].village_name} (ID: ${farms[0].village_id})`;
+      selectedFarmVillageId = farms[0].village_id;
     }
 
     farms.forEach(f => {
@@ -196,7 +199,7 @@ async function loadVillageFarms() {
         <td>${escapeHtml(f.owner_name || '-')}</td>
         <td>${f.total_land_area_hectares} ha</td>
         <td>
-          <button onclick="selectFarm(${f.farm_id}, '${escapeHtml(f.name)}')" class="btn-small btn-primary">
+          <button onclick="selectFarm(${f.farm_id}, '${escapeHtml(f.name)}', ${f.village_id || 1})" class="btn-small btn-primary">
             View Records
           </button>
         </td>
@@ -240,8 +243,9 @@ async function handleCreateFarm() {
   }
 }
 
-async function selectFarm(farmId, farmName) {
+async function selectFarm(farmId, farmName, villageId = 1) {
   selectedFarmId = farmId;
+  selectedFarmVillageId = villageId;
   document.getElementById('selected-farm-title').textContent = `${farmName} (#${farmId})`;
   document.getElementById('no-farm-selected-msg').style.display = 'none';
   document.getElementById('records-content').style.display = 'block';
@@ -260,7 +264,7 @@ async function selectFarm(farmId, farmName) {
     const audits = (auditRes.status === 200 && Array.isArray(auditRes.data?.data?.audits)) ? auditRes.data.data.audits : [];
 
     if (records.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center">No seasonal crop records for this farm yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center">No seasonal crop records for this farm yet.</td></tr>';
       return;
     }
 
@@ -274,24 +278,32 @@ async function selectFarm(farmId, farmName) {
           statusBadge = '<span class="status-badge adopted">✓ ADOPTED</span>';
         } else if (matchingAudit.adoption_status === 'NOT_ADOPTED') {
           statusBadge = '<span class="status-badge not-adopted">✗ NOT ADOPTED</span>';
-        } else if (matchingAudit.adoption_status === 'PENDING') {
+        } else {
           statusBadge = '<span class="status-badge pending">⏳ PENDING</span>';
         }
       }
+
+      const cropName = r.crop_name || `Crop ${r.crop_id}`;
+      const methodName = r.current_irrigation_method_name || `Method ${r.current_irrigation_method_id}`;
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>${escapeHtml(r.agricultural_year)}</td>
         <td>${escapeHtml(r.season_name || `Season ${r.season_id}`)}</td>
-        <td><strong>${escapeHtml(r.crop_name || `Crop ${r.crop_id}`)}</strong></td>
+        <td><strong>${escapeHtml(cropName)}</strong></td>
         <td>${r.cultivated_area_hectares} ha</td>
-        <td>${escapeHtml(r.current_irrigation_method_name || `Method ${r.current_irrigation_method_id}`)}</td>
+        <td>${escapeHtml(methodName)}</td>
         <td>${statusBadge}</td>
+        <td>
+          <button onclick="openRecommendationForRecord('${escapeHtml(cropName)}', '${escapeHtml(methodName)}')" class="btn-advisory">
+            💡 AI Advisory
+          </button>
+        </td>
       `;
       tbody.appendChild(tr);
     });
   } else {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted">Error loading records: ${recRes.data?.message || 'Unknown error'}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">Error loading records: ${recRes.data?.message || 'Unknown error'}</td></tr>`;
   }
 }
 
@@ -322,10 +334,95 @@ async function handleCreateCropRecord() {
 
   if (res.status === 201) {
     const farmTitle = document.getElementById('selected-farm-title').textContent;
-    await selectFarm(selectedFarmId, farmTitle);
+    await selectFarm(selectedFarmId, farmTitle, selectedFarmVillageId);
   } else {
     alert(`Failed to add crop record: ${res.data?.message || 'Conflict or error'}`);
   }
+}
+
+// ==========================================
+// RECOMMENDATION ENGINE INTEGRATION
+// ==========================================
+
+async function openRecommendationForRecord(cropName, currentMethodName) {
+  const villageId = currentUser?.village_id || selectedFarmVillageId || '070001';
+  await requestAndRenderRecommendation(villageId, cropName, currentMethodName);
+}
+
+async function runDirectRecommendation() {
+  const cropName = document.getElementById('rec-sim-crop').value;
+  const currentPractice = document.getElementById('rec-sim-practice').value;
+  const villageId = currentUser?.village_id || '070001';
+  await requestAndRenderRecommendation(villageId, cropName, currentPractice);
+}
+
+async function requestAndRenderRecommendation(villageId, cropName, currentPracticeName) {
+  const modal = document.getElementById('rec-modal');
+  const loadingEl = document.getElementById('rec-modal-loading');
+  const bodyEl = document.getElementById('rec-modal-body');
+
+  modal.style.display = 'flex';
+  loadingEl.style.display = 'block';
+  bodyEl.style.display = 'none';
+
+  const res = await apiRequest('POST', '/api/recommendations', {
+    villageId: String(villageId),
+    cropName,
+    currentPracticeName
+  });
+
+  loadingEl.style.display = 'none';
+  bodyEl.style.display = 'block';
+
+  if (res.status === 200 && res.data?.data) {
+    const r = res.data.data;
+
+    // Badges & Action
+    const actionBadge = document.getElementById('rec-action-badge');
+    actionBadge.textContent = r.actionRequired ? r.actionRequired.replace(/_/g, ' ') : 'RECOMMENDATION';
+    actionBadge.className = 'status-badge ' + (r.actionRequired === 'CHANGE_RECOMMENDED' ? 'adopted' : 'pending');
+
+    const gwBadge = document.getElementById('rec-gw-badge');
+    gwBadge.textContent = `GW STATUS: ${r.groundwaterStatus || 'ALERT'}`;
+    gwBadge.className = 'status-badge ' + (r.groundwaterStatus === 'CRITICAL' || r.groundwaterStatus === 'HIGH' ? 'not-adopted' : 'adopted');
+
+    // Title / Transition
+    document.getElementById('rec-current-text').textContent = r.currentPractice || currentPracticeName || 'Flood';
+    document.getElementById('rec-recommended-text').textContent = r.recommendedPractice?.name || 'Drip Irrigation';
+
+    // Savings
+    document.getElementById('rec-water-saved-pct').textContent = `${r.waterSavingsPercentage || 0}%`;
+    document.getElementById('rec-water-saved-vol').textContent = `${r.estimatedWaterSavedM3PerHa || 0} m³/ha`;
+    document.getElementById('rec-energy-saved-pct').textContent = `${r.energySavedPercentage || 0}%`;
+
+    // Diagnostics
+    document.getElementById('diag-gw-val').textContent = `${r.diagnostics?.groundwaterLevelMeters || 10.5} m bgl`;
+    document.getElementById('diag-gw-trend').textContent = `Trend: ${r.diagnostics?.groundwaterTrend || 'DECLINING'}`;
+
+    document.getElementById('diag-weather-val').textContent = `Rain: ${r.diagnostics?.rainfallRecentMm || 0}mm (Fcst: ${r.diagnostics?.rainfallForecastMm || 0}mm)`;
+    document.getElementById('diag-weather-temp').textContent = `Temp: ${r.diagnostics?.temperature || 28}°C | ET₀: ${r.diagnostics?.et0 || 4.2} mm/d`;
+
+    document.getElementById('diag-soil-type').textContent = r.diagnostics?.soilType || 'Loamy Alluvium';
+    document.getElementById('diag-soil-texture').textContent = `Texture: ${r.diagnostics?.soilTexture || 'Medium'}`;
+
+    // Reasons List
+    const reasonsList = document.getElementById('rec-reasons-list');
+    reasonsList.innerHTML = '';
+    if (Array.isArray(r.reasons)) {
+      r.reasons.forEach(reason => {
+        const li = document.createElement('li');
+        li.textContent = reason;
+        reasonsList.appendChild(li);
+      });
+    }
+  } else {
+    alert(`Failed to fetch recommendation: ${res.data?.message || 'Error occurred'}`);
+    closeRecModal();
+  }
+}
+
+function closeRecModal() {
+  document.getElementById('rec-modal').style.display = 'none';
 }
 
 async function loadSchemesForView() {
