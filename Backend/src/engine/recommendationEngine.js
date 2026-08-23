@@ -156,8 +156,12 @@ async function evaluateRecommendation(context) {
     criticalStages: crop.criticalIrrigationStages
   };
 
-  report.multilingualReport = translateReport(report);
-  return report;
+      report.farmId = context.farmId || 'FM-2026-084';
+      report.seasonName = context.seasonName || 'Kharif';
+      report.landArea = context.landArea || '2.5';
+      report.landUnit = context.landUnit || 'Acres';
+      report.multilingualReport = translateReport(report);
+      return report;
 }
 
 module.exports = {

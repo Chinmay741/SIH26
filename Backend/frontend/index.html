@@ -206,10 +206,38 @@
         </div>
         <p class="text-muted">Simulate and evaluate scientific irrigation recommendations combining local groundwater table depth, Open-Meteo live rainfall forecasts, and soil texture.</p>
         
+        <!-- Farm ID Field at Top -->
+        <div class="form-group mt-10">
+          <label><strong>Farm ID (Optional / Custom):</strong></label>
+          <input type="text" id="rec-sim-farm-id" value="FM-2026-084" placeholder="e.g. FM-2026-084" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 500;">
+        </div>
+
         <div class="form-row mt-10">
           <div class="form-group">
-            <label>Select Crop:</label>
-            <select id="rec-sim-crop">
+            <label><strong>Select Season:</strong></label>
+            <select id="rec-sim-season" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 500;">
+              <option value="Kharif">Kharif (Monsoon / मानसून - खरीफ)</option>
+              <option value="Rabi">Rabi (Winter / सर्दी - रबी)</option>
+              <option value="Zaid">Zaid (Summer / गर्मी - जायद)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label><strong>Current Farm Land Area:</strong></label>
+            <div style="display: flex; gap: 8px;">
+              <input type="number" id="rec-sim-land-area" value="2.5" step="0.1" min="0.1" style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 500;" placeholder="2.5">
+              <select id="rec-sim-land-unit" style="width: 130px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 500;">
+                <option value="Acres">Acres (एकड़)</option>
+                <option value="Hectares">Hectares (हेक्टेयर)</option>
+                <option value="Bigha">Bigha (बीघा)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row mt-10">
+          <div class="form-group">
+            <label><strong>Select Target Crop:</strong></label>
+            <select id="rec-sim-crop" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 500;">
               <option value="Rice">Rice / Paddy (धान / जीरी) - Very High Water</option>
               <option value="Wheat">Wheat (गेहूं) - Medium Water</option>
               <option value="Cotton">Cotton (कपास) - Medium Water</option>
@@ -218,15 +246,15 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Current Irrigation Practice:</label>
-            <select id="rec-sim-practice">
+            <label><strong>Current Irrigation Practice:</strong></label>
+            <select id="rec-sim-practice" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 500;">
               <option value="Flood">Flood Irrigation (पारंपरिक बहाव)</option>
               <option value="Sprinkler">Sprinkler Irrigation (फव्वारा सिंचाई)</option>
               <option value="Drip">Drip Irrigation (टपक सिंचाई)</option>
             </select>
           </div>
         </div>
-        <button onclick="runDirectRecommendation()" class="btn-primary" style="background:#059669;">⚡ Generate AI Recommendation Report</button>
+        <button onclick="runDirectRecommendation()" class="btn-primary mt-10" style="background:#059669; font-weight: 600;">⚡ Generate AI Recommendation Report</button>
       </div>
 
       <!-- ML Prediction API Test Section -->

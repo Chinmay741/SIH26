@@ -3,6 +3,12 @@ import { TRANSLATIONS } from "../lib/translations";
 
 const LanguageContext = createContext();
 
+export const SUPPORTED_LANGUAGES = [
+  { code: "en", label: "English" },
+  { code: "hi", label: "हिंदी" },
+  { code: "hr", label: "हरियाणवी" },
+];
+
 export function LanguageProvider({ children }) {
   const [language, setLanguage] = useState(() => {
     return localStorage.getItem("jaldrishti_lang") || "en";
@@ -23,7 +29,7 @@ export function LanguageProvider({ children }) {
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, supportedLanguages: SUPPORTED_LANGUAGES }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -36,4 +42,3 @@ export function useLanguage() {
   }
   return context;
 }
-

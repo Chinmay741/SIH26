@@ -5,7 +5,7 @@ const soilService = require('./soilService');
 const { evaluateRecommendation } = require('../engine/recommendationEngine');
 
 async function generateRecommendation(payload) {
-  const { villageId, village, crop, cropName, currentPractice, currentPracticeName } = payload;
+  const { villageId, village, crop, cropName, currentPractice, currentPracticeName, farmId, seasonName, landArea, landUnit } = payload;
 
   const targetVillageId = villageId || village;
   const targetCropName = cropName || crop;
@@ -45,7 +45,11 @@ async function generateRecommendation(payload) {
     currentPracticeName: targetPracticeName,
     groundwater,
     weather,
-    soil
+    soil,
+    farmId: farmId || 'FM-2026-084',
+    seasonName: seasonName || 'Kharif',
+    landArea: landArea || '2.5',
+    landUnit: landUnit || 'Acres'
   });
 
   return recommendationReport;

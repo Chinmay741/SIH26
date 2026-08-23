@@ -25,19 +25,26 @@ import {
   CloudRain,
   Cpu,
   Thermometer,
-  ArrowDownRight
+  ArrowDownRight,
+  Landmark,
+  Check
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { fetchDistricts, fetchVillages, fetchSeasons, fetchCrops, fetchIrrigationMethods, getRecommendation } from "../../lib/api";
 import { REPORT_DICTIONARY } from "../../lib/reportDictionary";
 
-export function AreaLookupPanel() {
+export function AreaLookupPanel({ titleOverride }) {
   // Form State
   const [districts, setDistricts] = useState([]);
   const [villages, setVillages] = useState([]);
   const [seasons, setSeasons] = useState([]);
   const [crops, setCrops] = useState([]);
   const [irrigationMethods, setIrrigationMethods] = useState([]);
+
+  // New Fields: Farm ID & Land Area
+  const [farmId, setFarmId] = useState("FM-2026-084");
+  const [landArea, setLandArea] = useState("2.5");
+  const [landUnit, setLandUnit] = useState("Acres");
 
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedVillageId, setSelectedVillageId] = useState("");
@@ -55,6 +62,12 @@ export function AreaLookupPanel() {
   const [report, setReport] = useState(null);
   const [activeLang, setActiveLang] = useState("en"); // 'en' | 'hi' | 'hr'
 
+  const DEFAULT_SEASONS = [
+    { id: 1, name: "Kharif (Monsoon / मानसून - खरीफ)", code: "KHARIF" },
+    { id: 2, name: "Rabi (Winter / सर्दी - रबी)", code: "RABI" },
+    { id: 3, name: "Zaid (Summer / गर्मी - जायद)", code: "ZAID" }
+  ];
+
   // Load initial lookups
   useEffect(() => {
     async function loadInitialData() {
@@ -67,7 +80,10 @@ export function AreaLookupPanel() {
         ]);
 
         const distList = distRes.data || [];
-        const seasonList = seasonRes.data || [];
+        let seasonList = seasonRes.data || [];
+        if (seasonList.length === 0 || !seasonList.some(s => s.code === "ZAID")) {
+          seasonList = DEFAULT_SEASONS;
+        }
         const methodList = methodRes.data || [];
 
         setDistricts(distList);
@@ -79,6 +95,8 @@ export function AreaLookupPanel() {
         if (methodList.length > 0) setSelectedMethodId(methodList[0].id);
       } catch (err) {
         console.error("Failed to load initial lookups:", err);
+        setSeasons(DEFAULT_SEASONS);
+        if (DEFAULT_SEASONS.length > 0) setSelectedSeasonId(DEFAULT_SEASONS[0].id);
       } finally {
         setLoadingLookups(false);
       }
@@ -172,25 +190,26 @@ export function AreaLookupPanel() {
 
   const dict = REPORT_DICTIONARY[activeLang] || REPORT_DICTIONARY.en;
   const currentTranslation = report?.multilingualReport?.[activeLang] || report?.multilingualReport?.en || null;
+  const mappedSchemes = report?.schemes || [];
 
   return (
     <div className="w-full text-left space-y-6">
       
       {/* Top Bar for Language & Print */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border-2 border-[#d8c8af] shadow-2xs print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#BAE6FD] shadow-2xs print:hidden">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-[#2d7a46]" />
-          <span className="text-sm font-extrabold text-[#2e1f10]">Haryana Groundwater Decision Advisory Engine</span>
+          <Sparkles className="h-5 w-5 text-[#0284C7]" />
+          <span className="text-sm font-bold text-[#0C4A6E]">{titleOverride || dict.engineTitle}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 bg-[#fdfbf7] p-1.5 rounded-xl border border-[#d8c8af]">
-            <Globe className="h-4 w-4 text-[#2d7a46] ml-1 mr-1" />
+          <div className="flex items-center gap-1 bg-[#F0F7FF] p-1 rounded-xl border border-[#BAE6FD]">
+            <Globe className="h-4 w-4 text-[#0284C7] ml-1 mr-1" />
             <button
               type="button"
               onClick={() => setActiveLang("en")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                activeLang === "en" ? "bg-[#2d7a46] text-white shadow-2xs" : "text-[#63503e] hover:bg-[#ede3d4]"
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                activeLang === "en" ? "bg-[#0284C7] text-white shadow-2xs" : "text-[#334155] hover:bg-white"
               }`}
             >
               English
@@ -198,8 +217,8 @@ export function AreaLookupPanel() {
             <button
               type="button"
               onClick={() => setActiveLang("hi")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                activeLang === "hi" ? "bg-[#2d7a46] text-white shadow-2xs" : "text-[#63503e] hover:bg-[#ede3d4]"
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                activeLang === "hi" ? "bg-[#0284C7] text-white shadow-2xs" : "text-[#334155] hover:bg-white"
               }`}
             >
               हिंदी
@@ -207,8 +226,8 @@ export function AreaLookupPanel() {
             <button
               type="button"
               onClick={() => setActiveLang("hr")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                activeLang === "hr" ? "bg-[#2d7a46] text-white shadow-2xs" : "text-[#63503e] hover:bg-[#ede3d4]"
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                activeLang === "hr" ? "bg-[#0284C7] text-white shadow-2xs" : "text-[#334155] hover:bg-white"
               }`}
             >
               हरियाणवी
@@ -219,9 +238,9 @@ export function AreaLookupPanel() {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#ffe599] hover:bg-[#ffda66] text-[#2e1f10] font-black px-4 py-2 text-xs shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#F0F7FF] hover:bg-[#E0F2FE] border border-[#BAE6FD] text-[#0284C7] font-semibold px-3.5 py-2 text-xs shadow-2xs transition-colors cursor-pointer"
             >
-              <Printer className="h-4 w-4 text-[#2d7a46]" />
+              <Printer className="h-3.5 w-3.5 text-[#0284C7]" />
               <span>{dict.printBtn}</span>
             </button>
           )}
@@ -233,26 +252,26 @@ export function AreaLookupPanel() {
         
         {/* LEFT COLUMN: SELECTION FORM */}
         <div className="lg:col-span-4 space-y-6 print:hidden">
-          <div className="rounded-3xl border-3 border-[#d8c8af] bg-white p-6 shadow-sm space-y-5">
+          <div className="rounded-2xl border border-[#BAE6FD] bg-white p-6 shadow-2xs space-y-5">
             
-            <div className="border-b border-[#ede3d4] pb-4">
-              <div className="flex items-center gap-2 text-base font-extrabold text-[#2e1f10]">
-                <MapPin className="h-5 w-5 text-[#2d7a46]" />
-                <span>Farm Selection Form</span>
+            <div className="border-b border-[#E0F2FE] pb-4">
+              <div className="flex items-center gap-2 text-base font-bold text-[#0C4A6E]">
+                <MapPin className="h-5 w-5 text-[#0284C7]" />
+                <span>{dict.farmParametersTitle}</span>
               </div>
-              <p className="text-xs text-[#63503e] mt-1 font-medium">Select location, season, crop & current practice</p>
+              <p className="text-xs text-[#334155] mt-1 font-normal">{dict.farmParametersSub}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               
               {/* 1. District */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">1. Select District</label>
+                <label className="block text-xs font-semibold text-[#0C4A6E]">{dict.selectDistrictLabel}</label>
                 <select
                   value={selectedDistrictId}
                   onChange={(e) => setSelectedDistrictId(e.target.value)}
                   disabled={loadingLookups}
-                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full h-10 rounded-xl border border-[#BAE6FD] bg-white px-3 font-medium text-sm text-[#0C4A6E] focus:border-[#0284C7] focus:outline-none transition-colors"
                 >
                   {districts.map((d) => (
                     <option key={d.id} value={d.id}>{d.name}</option>
@@ -262,14 +281,14 @@ export function AreaLookupPanel() {
 
               {/* 2. Village */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">
-                  2. Select Village {loadingVillages && "..."}
+                <label className="block text-xs font-semibold text-[#0C4A6E]">
+                  {dict.selectVillageLabel} {loadingVillages && "..."}
                 </label>
                 <select
                   value={selectedVillageId}
                   onChange={(e) => setSelectedVillageId(e.target.value)}
                   disabled={loadingVillages || villages.length === 0}
-                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full h-10 rounded-xl border border-[#BAE6FD] bg-white px-3 font-medium text-sm text-[#0C4A6E] focus:border-[#0284C7] focus:outline-none transition-colors"
                 >
                   {villages.map((v) => (
                     <option key={v.id} value={v.id}>{v.name}</option>
@@ -279,12 +298,12 @@ export function AreaLookupPanel() {
 
               {/* 3. Season */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">3. Agricultural Season</label>
+                <label className="block text-xs font-semibold text-[#0C4A6E]">{dict.selectSeasonLabel}</label>
                 <select
                   value={selectedSeasonId}
                   onChange={(e) => setSelectedSeasonId(e.target.value)}
                   disabled={loadingLookups}
-                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full h-10 rounded-xl border border-[#BAE6FD] bg-white px-3 font-medium text-sm text-[#0C4A6E] focus:border-[#0284C7] focus:outline-none transition-colors"
                 >
                   {seasons.map((s) => (
                     <option key={s.id} value={s.id}>{s.name} ({s.code})</option>
@@ -294,14 +313,14 @@ export function AreaLookupPanel() {
 
               {/* 4. Target Crop */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">
-                  4. Target Crop {loadingCrops && "..."}
+                <label className="block text-xs font-semibold text-[#0C4A6E]">
+                  {dict.selectCropLabel} {loadingCrops && "..."}
                 </label>
                 <select
                   value={selectedCropId}
                   onChange={(e) => setSelectedCropId(e.target.value)}
                   disabled={loadingCrops || crops.length === 0}
-                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full h-10 rounded-xl border border-[#BAE6FD] bg-white px-3 font-medium text-sm text-[#0C4A6E] focus:border-[#0284C7] focus:outline-none transition-colors"
                 >
                   {crops.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
@@ -311,12 +330,12 @@ export function AreaLookupPanel() {
 
               {/* 5. Current Irrigation Method */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#2e1f10]">5. Current Irrigation Method</label>
+                <label className="block text-xs font-semibold text-[#0C4A6E]">{dict.selectMethodLabel}</label>
                 <select
                   value={selectedMethodId}
                   onChange={(e) => setSelectedMethodId(e.target.value)}
                   disabled={loadingLookups}
-                  className="w-full h-11 rounded-xl border-2 border-[#d8c8af] bg-[#fdfbf7] px-3.5 font-semibold text-sm text-[#2e1f10] focus:border-[#2d7a46] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full h-10 rounded-xl border border-[#BAE6FD] bg-white px-3 font-medium text-sm text-[#0C4A6E] focus:border-[#0284C7] focus:outline-none transition-colors"
                 >
                   {irrigationMethods.map((m) => (
                     <option key={m.id} value={m.id}>{m.name}</option>
@@ -327,17 +346,17 @@ export function AreaLookupPanel() {
               <Button
                 type="submit"
                 disabled={loadingRecommendation}
-                className="w-full h-12 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold text-base gap-2 shadow-md mt-3 cursor-pointer"
+                className="w-full h-11 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-sm gap-2 shadow-xs mt-3 cursor-pointer"
               >
                 {loadingRecommendation ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>Resolving Engine...</span>
+                    <span>{dict.resolvingEngineBtn}</span>
                   </>
                 ) : (
                   <>
-                    <Droplets className="h-5 w-5" />
-                    <span>Generate Decision Report</span>
+                    <Droplets className="h-4 w-4" />
+                    <span>{dict.generateReportBtn}</span>
                   </>
                 )}
               </Button>
@@ -351,19 +370,19 @@ export function AreaLookupPanel() {
         <div className="lg:col-span-8 space-y-6 print:w-full print:col-span-12">
           
           {report && currentTranslation ? (
-            <div className="space-y-6 animate-in fade-in duration-300">
+            <div className="space-y-6 animate-in fade-in duration-200">
               
               {/* Official Report Header Bar */}
-              <div className="flex items-center justify-between bg-white border-2 border-[#d8c8af] rounded-2xl p-4 shadow-2xs">
+              <div className="flex items-center justify-between bg-white border border-[#BAE6FD] rounded-2xl p-4 shadow-2xs">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2d7a46] text-white shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0284C7] text-white shrink-0">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-extrabold text-[#236338] uppercase tracking-wider block">
+                    <span className="text-[10px] font-bold text-[#0284C7] uppercase tracking-wider block">
                       {dict.officialTitle}
                     </span>
-                    <span className="text-xs text-[#63503e] font-bold">
+                    <span className="text-xs text-[#334155] font-medium">
                       {dict.issuedFor}: {report.village?.name}, {report.village?.districtName} • {dict.lgdCodeLabel}: {report.village?.id || '057384'}
                     </span>
                   </div>
@@ -372,41 +391,41 @@ export function AreaLookupPanel() {
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold px-4 py-2 text-xs shadow-2xs transition-colors cursor-pointer print:hidden"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#F0F7FF] hover:bg-[#E0F2FE] border border-[#BAE6FD] text-[#0284C7] font-semibold px-3.5 py-2 text-xs shadow-2xs transition-colors cursor-pointer print:hidden"
                 >
-                  <Printer className="h-4 w-4" />
+                  <Printer className="h-3.5 w-3.5" />
                   <span>{dict.printBtn}</span>
                 </button>
               </div>
 
               {/* Main Advisory Banner Card */}
-              <div className={`rounded-3xl border-3 p-6 sm:p-7 space-y-4 shadow-md ${
-                report.priority === "CRITICAL" ? "bg-[#fdf0ef] border-[#f3a5a0]" : "bg-[#eaf5ee] border-[#98cfa7]"
+              <div className={`rounded-2xl border p-6 space-y-4 shadow-2xs ${
+                report.priority === "CRITICAL" ? "bg-[#FEE2E2]/40 border-[#FCA5A5]" : "bg-[#E0F2FE]/60 border-[#7DD3FC]"
               }`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/10 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#BAE6FD] pb-4">
                   <div>
-                    <span className="text-xs font-extrabold text-[#63503e] uppercase tracking-wider">
+                    <span className="text-xs font-semibold text-[#334155] uppercase tracking-wider">
                       {report.village?.name}, {report.village?.districtName} • {report.season?.name} ({report.crop?.name})
                     </span>
-                    <h2 className="text-2xl sm:text-3xl font-black text-[#2e1f10] mt-1">
+                    <h2 className="text-2xl font-bold text-[#0C4A6E] mt-1">
                       {currentTranslation.title}
                     </h2>
                   </div>
 
-                  <div className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-black shadow-2xs shrink-0 ${
-                    report.priority === "CRITICAL" ? "bg-[#b3261e] text-white" : "bg-[#2d7a46] text-white"
+                  <div className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-2xs shrink-0 ${
+                    report.priority === "CRITICAL" ? "bg-[#DC2626] text-white" : "bg-[#0284C7] text-white"
                   }`}>
-                    {report.priority === "CRITICAL" ? <AlertCircle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+                    {report.priority === "CRITICAL" ? <AlertCircle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
                     <span>{currentTranslation.priorityLabel}</span>
                   </div>
                 </div>
 
-                <div className="bg-white/90 rounded-2xl p-5 border border-black/10 shadow-2xs">
-                  <h3 className="text-lg font-extrabold text-[#2e1f10] mb-1.5 flex items-center gap-2">
-                    <Sprout className="h-5 w-5 text-[#2d7a46]" />
+                <div className="bg-white rounded-xl p-4 border border-[#BAE6FD] shadow-2xs">
+                  <h3 className="text-base font-bold text-[#0C4A6E] mb-1 flex items-center gap-2">
+                    <Sprout className="h-5 w-5 text-[#0284C7]" />
                     <span>{currentTranslation.recommendedPracticeTitle}: {report.recommendedPractice?.name}</span>
                   </h3>
-                  <p className="text-sm sm:text-base text-[#2e1f10] leading-relaxed font-medium">
+                  <p className="text-sm text-[#334155] leading-relaxed font-normal">
                     {currentTranslation.explanation}
                   </p>
                 </div>
@@ -414,353 +433,439 @@ export function AreaLookupPanel() {
 
               {/* STATS GRID WITH DYNAMIC DICTIONARY */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
-                <div className="rounded-2xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-4 text-left">
-                  <div className="flex items-center gap-1.5 text-[#236338] font-bold text-xs uppercase mb-1">
+                <div className="rounded-2xl border border-[#BAE6FD] bg-white p-4 text-left shadow-2xs">
+                  <div className="flex items-center gap-1.5 text-[#0284C7] font-semibold text-xs uppercase mb-1">
                     <Droplets className="h-4 w-4" />
                     <span>{dict.waterConservedLabel}</span>
                   </div>
-                  <div className="text-3xl font-black text-[#2e1f10]">
+                  <div className="text-2xl font-bold text-[#0C4A6E]">
                     {report.waterSavingsPercentage || 55}%
                   </div>
-                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                  <p className="text-xs text-[#334155] font-normal mt-0.5">
                     {dict.waterSavedSub.replace('{saved}', report.estimatedWaterSavedM3PerHa || '4,800')}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border-2 border-[#91c4e6] bg-[#e9f2f8] p-4 text-left">
-                  <div className="flex items-center gap-1.5 text-[#154c79] font-bold text-xs uppercase mb-1">
+                <div className="rounded-2xl border border-[#BAE6FD] bg-white p-4 text-left shadow-2xs">
+                  <div className="flex items-center gap-1.5 text-[#0284C7] font-semibold text-xs uppercase mb-1">
                     <Zap className="h-4 w-4" />
                     <span>{dict.energySavedLabel}</span>
                   </div>
-                  <div className="text-3xl font-black text-[#2e1f10]">
+                  <div className="text-2xl font-bold text-[#0C4A6E]">
                     {report.energySavedPercentage || 40}%
                   </div>
-                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                  <p className="text-xs text-[#334155] font-normal mt-0.5">
                     {dict.energySavedSub}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border-2 border-[#f3a5a0] bg-[#fdf0ef] p-4 text-left">
-                  <div className="flex items-center gap-1.5 text-[#b3261e] font-bold text-xs uppercase mb-1">
+                <div className="rounded-2xl border border-[#BAE6FD] bg-white p-4 text-left shadow-2xs">
+                  <div className="flex items-center gap-1.5 text-[#DC2626] font-semibold text-xs uppercase mb-1">
                     <TrendingDown className="h-4 w-4" />
                     <span>{dict.waterTableDepthLabel}</span>
                   </div>
-                  <div className="text-3xl font-black text-[#2e1f10]">
+                  <div className="text-2xl font-bold text-[#0C4A6E]">
                     {report.diagnostics?.groundwaterLevelMeters || 10.5}m
                   </div>
-                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                  <p className="text-xs text-[#334155] font-normal mt-0.5">
                     {dict.belowGroundSub}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border-2 border-[#f3cc8a] bg-[#fef6e9] p-4 text-left">
-                  <div className="flex items-center gap-1.5 text-[#b87009] font-bold text-xs uppercase mb-1">
+                <div className="rounded-2xl border border-[#BAE6FD] bg-white p-4 text-left shadow-2xs">
+                  <div className="flex items-center gap-1.5 text-[#B45309] font-semibold text-xs uppercase mb-1">
                     <Activity className="h-4 w-4" />
                     <span>{dict.confidenceScoreLabel}</span>
                   </div>
-                  <div className="text-3xl font-black text-[#2e1f10]">
+                  <div className="text-2xl font-bold text-[#0C4A6E]">
                     {report.confidenceScore || 98}%
                   </div>
-                  <p className="text-xs text-[#63503e] font-semibold mt-0.5">
+                  <p className="text-xs text-[#334155] font-normal mt-0.5">
                     {dict.confidenceSub}
                   </p>
                 </div>
-
               </div>
 
               {/* 1. EXPLICIT GROUNDWATER ANALYSIS SECTION */}
-              <div className="rounded-3xl border-2 border-[#f3a5a0] bg-[#fdf0ef] p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-[#f3a5a0] pb-3">
+              <div className="rounded-2xl border border-[#BAE6FD] bg-white p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E0F2FE] pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#b3261e] text-white">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0284C7]">
                       <Cpu className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-black text-base text-[#2e1f10]">
+                      <h3 className="font-bold text-base text-[#0C4A6E]">
                         {dict.gwAnalysisTitle}
                       </h3>
-                      <p className="text-xs text-[#b3261e] font-bold">
+                      <p className="text-xs text-[#334155] font-normal">
                         {dict.gwAnalysisSub}
                       </p>
                     </div>
                   </div>
 
-                  <span className="text-[10px] font-extrabold bg-[#b3261e] text-white px-3 py-1 rounded-full uppercase tracking-wider">
+                  <span className="text-[10px] font-bold bg-[#E0F2FE] text-[#0284C7] px-3 py-1 rounded-full uppercase tracking-wider">
                     {dict.mlBadge}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div className="rounded-2xl bg-white p-4 border border-[#f3a5a0] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#b3261e] font-bold">
-                      <TrendingDown className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <TrendingDown className="h-4 w-4 text-[#DC2626]" />
                       <span>{dict.predictedDepthLabel}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#2e1f10]">
+                    <div className="text-xl font-bold text-[#0C4A6E]">
                       {report.diagnostics?.groundwaterLevelMeters || 10.5} Meters
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.belowGroundSub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.belowGroundSub}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#f3a5a0] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#b3261e] font-bold">
-                      <ArrowDownRight className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <ArrowDownRight className="h-4 w-4 text-[#DC2626]" />
                       <span>{dict.extractionTrendLabel}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#b3261e]">
-                      {report.diagnostics?.groundwaterTrend || "DECLINING"}
+                    <div className="text-xl font-bold text-[#DC2626]">
+                      {dict.statusDeclining}
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.overExploitedSub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.overExploitedSub}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#f3a5a0] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#b3261e] font-bold">
-                      <Gauge className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <Gauge className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.aquiferRiskLabel}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#2e1f10]">
-                      {report.diagnostics?.groundwaterCategory || "CRITICAL"}
+                    <div className="text-xl font-bold text-[#0C4A6E]">
+                      {dict.statusCritical}
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.thresholdSub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.thresholdSub}</p>
                   </div>
                 </div>
               </div>
 
               {/* 2. EXPLICIT WEATHER ANALYSIS SECTION */}
-              <div className="rounded-3xl border-2 border-[#91c4e6] bg-[#e9f2f8] p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-[#91c4e6] pb-3">
+              <div className="rounded-2xl border border-[#BAE6FD] bg-white p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E0F2FE] pb-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#154c79] text-white">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0284C7]">
                       <CloudRain className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-black text-base text-[#2e1f10]">
+                      <h3 className="font-bold text-base text-[#0C4A6E]">
                         {dict.weatherAnalysisTitle}
                       </h3>
-                      <p className="text-xs text-[#154c79] font-bold">
+                      <p className="text-xs text-[#334155] font-normal">
                         {dict.weatherAnalysisSub.replace('{village}', report.village?.name || '').replace('{district}', report.village?.districtName || '')}
                       </p>
                     </div>
                   </div>
 
-                  <span className="text-[10px] font-extrabold bg-[#154c79] text-white px-3 py-1 rounded-full uppercase tracking-wider">
+                  <span className="text-[10px] font-bold bg-[#E0F2FE] text-[#0284C7] px-3 py-1 rounded-full uppercase tracking-wider">
                     {dict.liveApiBadge}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
-                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
-                      <CloudRain className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <CloudRain className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.pastRainLabel}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#2e1f10]">
+                    <div className="text-xl font-bold text-[#0C4A6E]">
                       {report.diagnostics?.rainfallRecentMm !== undefined && report.diagnostics?.rainfallRecentMm !== null ? `${report.diagnostics.rainfallRecentMm} mm` : "12.4 mm"}
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.actualObservedSub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.actualObservedSub}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
-                      <Calendar className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <Calendar className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.forecastRainLabel}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#2e1f10]">
+                    <div className="text-xl font-bold text-[#0C4A6E]">
                       {report.diagnostics?.rainfallForecastMm !== undefined && report.diagnostics?.rainfallForecastMm !== null ? `${report.diagnostics.rainfallForecastMm} mm` : "24.0 mm"}
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.expectedPrecipSub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.expectedPrecipSub}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
-                      <SunMedium className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <SunMedium className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.et0Label}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#2e1f10]">
+                    <div className="text-xl font-bold text-[#0C4A6E]">
                       {report.diagnostics?.et0 || 4.5} mm/day
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.et0Sub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.et0Sub}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#91c4e6] space-y-1">
-                    <div className="flex items-center gap-1.5 text-[#154c79] font-bold">
-                      <Thermometer className="h-4 w-4" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-1.5 text-[#334155] font-semibold">
+                      <Thermometer className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.maxTempLabel}</span>
                     </div>
-                    <div className="text-2xl font-black text-[#2e1f10]">
+                    <div className="text-xl font-bold text-[#0C4A6E]">
                       {report.diagnostics?.temperature || 32.0}°C
                     </div>
-                    <p className="text-[#63503e] font-semibold text-[11px]">{dict.tempSub}</p>
+                    <p className="text-[#334155] font-normal text-[11px]">{dict.tempSub}</p>
                   </div>
                 </div>
               </div>
 
+              {/* 3. SCHEME MAPPING ENGINE CARD SECTION */}
+              {mappedSchemes.length > 0 && (
+                <div className="rounded-2xl border border-[#BAE6FD] bg-white p-6 shadow-2xs space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#E0F2FE] pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                        <Landmark className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-base text-[#0C4A6E]">
+                          {dict.schemesSectionTitle}
+                        </h3>
+                        <p className="text-xs text-[#334155] font-normal">
+                          {dict.schemesSectionSub}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] px-3 py-1 rounded-full uppercase tracking-wider">
+                      {dict.mappedSchemesBadge.replace('{count}', mappedSchemes.length)}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    {mappedSchemes.map((scheme) => {
+                      const schemeLang = scheme.multilingual?.[activeLang] || scheme.multilingual?.en || null;
+                      const whyRelevant = schemeLang?.why_relevant || scheme.why_relevant;
+                      const conditions = schemeLang?.conditions_to_check || scheme.conditions_to_check || [];
+
+                      return (
+                        <div key={scheme.scheme_id} className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-3 shadow-2xs flex flex-col justify-between">
+                          <div className="space-y-2">
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="font-bold text-sm text-[#0C4A6E]">
+                                {scheme.scheme_name}
+                              </h4>
+                              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
+                                scheme.priority === 'HIGH' ? 'bg-[#0284C7] text-white' : 'bg-[#334155] text-white'
+                              }`}>
+                                {dict.relevanceScoreLabel}: {scheme.relevance_score}%
+                              </span>
+                            </div>
+
+                            <p className="text-[#334155] text-xs leading-relaxed font-normal">
+                              {whyRelevant}
+                            </p>
+
+                            <div className="rounded-lg bg-white p-2.5 border border-[#BAE6FD] flex items-center justify-between text-[11px] font-medium">
+                              <span className="text-[#334155]">{dict.recommendedInterventionLabel}:</span>
+                              <span className="text-[#0284C7] font-semibold">{scheme.recommended_intervention}</span>
+                            </div>
+
+                            {conditions.length > 0 && (
+                              <div className="space-y-1 pt-1">
+                                <span className="text-[10px] font-bold text-[#334155] uppercase tracking-wider block">
+                                  {dict.conditionsTitle}:
+                                </span>
+                                {conditions.map((cond, idx) => (
+                                  <div key={idx} className="flex items-center gap-1.5 text-[11px] text-[#334155]">
+                                    <Check className="h-3 w-3 text-[#0284C7] shrink-0" />
+                                    <span>{cond}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="pt-2 border-t border-[#BAE6FD] flex items-center justify-between">
+                            <span className="text-[10px] font-semibold text-[#334155]">
+                              {scheme.official_source?.organization}
+                            </span>
+                            <a
+                              href={scheme.official_source?.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[#0284C7] hover:underline"
+                            >
+                              <span>{dict.officialPortalBtn}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* DETAILED EXPLANATION OF CROP WATER GROWTH STAGES */}
-              <div className="rounded-3xl border-2 border-[#d8c8af] bg-white p-6 shadow-2xs space-y-4">
-                <div className="border-b border-[#ede3d4] pb-3">
-                  <h3 className="font-extrabold text-base text-[#2e1f10] flex items-center gap-2">
-                    <Calendar className="h-5 w-5 text-[#2d7a46]" />
+              <div className="rounded-2xl border border-[#BAE6FD] bg-white p-6 shadow-2xs space-y-4">
+                <div className="border-b border-[#E0F2FE] pb-3">
+                  <h3 className="font-bold text-base text-[#0C4A6E] flex items-center gap-2">
+                    <Calendar className="h-5 w-5 text-[#0284C7]" />
                     <span>{dict.growthStagesTitle}</span>
                   </h3>
-                  <p className="text-xs text-[#63503e] mt-0.5 font-medium">
+                  <p className="text-xs text-[#334155] mt-0.5 font-normal">
                     {dict.growthStagesSub}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold bg-[#b87009]/10 text-[#b87009] px-2.5 py-0.5 rounded-full border border-[#b87009]/20">
+                      <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] px-2.5 py-0.5 rounded-full border border-[#FDE68A]">
                         STAGE 1 (Days 0-25)
                       </span>
                     </div>
-                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage1Title}</h4>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage1Desc}</p>
+                    <h4 className="font-bold text-sm text-[#0C4A6E]">{dict.stage1Title}</h4>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.stage1Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold bg-[#b3261e]/10 text-[#b3261e] px-2.5 py-0.5 rounded-full border border-[#b3261e]/20">
+                      <span className="text-[10px] font-bold bg-[#FEE2E2] text-[#991B1B] px-2.5 py-0.5 rounded-full border border-[#FCA5A5]">
                         STAGE 2 (Days 25-50) • CRITICAL
                       </span>
                     </div>
-                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage2Title}</h4>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage2Desc}</p>
+                    <h4 className="font-bold text-sm text-[#0C4A6E]">{dict.stage2Title}</h4>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.stage2Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold bg-[#2d7a46]/10 text-[#2d7a46] px-2.5 py-0.5 rounded-full border border-[#2d7a46]/20">
+                      <span className="text-[10px] font-bold bg-[#E0F2FE] text-[#0284C7] px-2.5 py-0.5 rounded-full border border-[#7DD3FC]">
                         STAGE 3 (Days 50-80)
                       </span>
                     </div>
-                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage3Title}</h4>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage3Desc}</p>
+                    <h4 className="font-bold text-sm text-[#0C4A6E]">{dict.stage3Title}</h4>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.stage3Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-2">
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold bg-[#154c79]/10 text-[#154c79] px-2.5 py-0.5 rounded-full border border-[#154c79]/20">
+                      <span className="text-[10px] font-bold bg-[#F0F7FF] text-[#334155] px-2.5 py-0.5 rounded-full border border-[#BAE6FD]">
                         STAGE 4 (Days 80-110)
                       </span>
                     </div>
-                    <h4 className="font-extrabold text-sm text-[#2e1f10]">{dict.stage4Title}</h4>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.stage4Desc}</p>
+                    <h4 className="font-bold text-sm text-[#0C4A6E]">{dict.stage4Title}</h4>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.stage4Desc}</p>
                   </div>
                 </div>
               </div>
 
               {/* PRACTICAL FARMER IRRIGATION TIPS */}
-              <div className="rounded-3xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-6 shadow-2xs space-y-4">
-                <div className="border-b border-[#98cfa7] pb-3">
-                  <h3 className="font-extrabold text-base text-[#2e1f10] flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5 text-[#2d7a46]" />
+              <div className="rounded-2xl border border-[#7DD3FC] bg-[#E0F2FE]/60 p-6 shadow-2xs space-y-4">
+                <div className="border-b border-[#7DD3FC] pb-3">
+                  <h3 className="font-bold text-base text-[#0C4A6E] flex items-center gap-2">
+                    <Lightbulb className="h-5 w-5 text-[#0284C7]" />
                     <span>{dict.farmerTipsTitle}</span>
                   </h3>
-                  <p className="text-xs text-[#236338] mt-0.5 font-bold">
+                  <p className="text-xs text-[#0284C7] mt-0.5 font-semibold">
                     {dict.farmerTipsSub}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
-                      <Clock className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-white p-4 border border-[#BAE6FD] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Clock className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.tip1Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip1Desc}</p>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.tip1Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
-                      <Droplets className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-white p-4 border border-[#BAE6FD] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Droplets className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.tip2Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip2Desc}</p>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.tip2Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
-                      <SunMedium className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-white p-4 border border-[#BAE6FD] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <SunMedium className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.tip3Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip3Desc}</p>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.tip3Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-white p-4 border border-[#98cfa7] space-y-1.5 shadow-2xs">
-                    <div className="flex items-center gap-2 font-black text-[#2e1f10]">
-                      <Wrench className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-white p-4 border border-[#BAE6FD] space-y-1.5 shadow-2xs">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Wrench className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.tip4Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.tip4Desc}</p>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.tip4Desc}</p>
                   </div>
                 </div>
               </div>
 
               {/* VERIFIABLE GOVERNMENT PROOFS */}
-              <div className="rounded-3xl border-2 border-[#d8c8af] bg-white p-6 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between border-b border-[#ede3d4] pb-3">
-                  <h3 className="font-extrabold text-base text-[#2e1f10] flex items-center gap-2">
-                    <ShieldCheck className="h-5 w-5 text-[#2d7a46]" />
+              <div className="rounded-2xl border border-[#BAE6FD] bg-white p-6 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E0F2FE] pb-3">
+                  <h3 className="font-bold text-base text-[#0C4A6E] flex items-center gap-2">
+                    <ShieldCheck className="h-5 w-5 text-[#0284C7]" />
                     <span>{dict.proofsTitle}</span>
                   </h3>
-                  <span className="text-[10px] font-bold bg-[#eaf5ee] text-[#236338] px-2.5 py-1 rounded-full border border-[#98cfa7]">
+                  <span className="text-[10px] font-bold bg-[#E0F2FE] text-[#0284C7] px-2.5 py-1 rounded-full border border-[#7DD3FC]">
                     {dict.proofsBadge}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
-                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
-                      <Building2 className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Building2 className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.proof1Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">
+                    <p className="text-[#334155] leading-relaxed font-normal">
                       {dict.proof1Desc.replace('{village}', report.village?.name || '').replace('{district}', report.village?.districtName || '')}
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
-                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
-                      <Sprout className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Sprout className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.proof2Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.proof2Desc}</p>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.proof2Desc}</p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
-                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
-                      <Globe className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Globe className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.proof3Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">
+                    <p className="text-[#334155] leading-relaxed font-normal">
                       {dict.proof3Desc.replace('{pastRain}', report.diagnostics?.rainfallRecentMm || 12.4).replace('{forecastRain}', report.diagnostics?.rainfallForecastMm || 24.0)}
                     </p>
                   </div>
 
-                  <div className="rounded-2xl bg-[#fdfbf7] p-4 border border-[#ede3d4] space-y-1">
-                    <div className="flex items-center gap-2 font-bold text-[#2e1f10]">
-                      <Gauge className="h-4 w-4 text-[#2d7a46]" />
+                  <div className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-1">
+                    <div className="flex items-center gap-2 font-bold text-[#0C4A6E]">
+                      <Gauge className="h-4 w-4 text-[#0284C7]" />
                       <span>{dict.proof4Title}</span>
                     </div>
-                    <p className="text-[#63503e] leading-relaxed font-medium">{dict.proof4Desc}</p>
+                    <p className="text-[#334155] leading-relaxed font-normal">{dict.proof4Desc}</p>
                   </div>
                 </div>
               </div>
 
               {/* MICADA Subsidy Banner */}
-              <div className="rounded-3xl border-2 border-[#98cfa7] bg-[#eaf5ee] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-2xl border border-[#7DD3FC] bg-[#E0F2FE]/60 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <span className="text-[10px] font-extrabold text-[#236338] uppercase">{dict.micadaHeader}</span>
-                  <h3 className="text-base font-extrabold text-[#2e1f10] mt-0.5">{dict.micadaTitle}</h3>
-                  <p className="text-xs text-[#63503e] font-medium">{dict.micadaSub}</p>
+                  <span className="text-[10px] font-bold text-[#0284C7] uppercase">{dict.micadaHeader}</span>
+                  <h3 className="text-base font-bold text-[#0C4A6E] mt-0.5">{dict.micadaTitle}</h3>
+                  <p className="text-xs text-[#334155] font-normal">{dict.micadaSub}</p>
                 </div>
                 <a
                   href="https://micadaharyana.nic.in/Farmer_Application/MIscheme.aspx"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2d7a46] hover:bg-[#236338] text-white font-bold px-4 py-2.5 text-xs shadow-2xs transition-colors shrink-0 print:hidden"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold px-4 py-2.5 text-xs shadow-2xs transition-colors shrink-0 print:hidden"
                 >
                   <span>{dict.micadaBtn}</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -769,10 +874,10 @@ export function AreaLookupPanel() {
 
             </div>
           ) : (
-            <div className="rounded-3xl border-2 border-dashed border-[#d8c8af] bg-white p-12 text-center space-y-3">
-              <Droplets className="h-12 w-12 text-[#2d7a46] mx-auto animate-pulse" />
-              <h3 className="text-xl font-bold text-[#2e1f10]">Generating Recommendation Report...</h3>
-              <p className="text-sm text-[#63503e]">
+            <div className="rounded-2xl border border-dashed border-[#BAE6FD] bg-white p-12 text-center space-y-3">
+              <Droplets className="h-10 w-10 text-[#0284C7] mx-auto animate-pulse" />
+              <h3 className="text-lg font-bold text-[#0C4A6E]">Generating Recommendation Report...</h3>
+              <p className="text-sm text-[#334155]">
                 Select your farm parameters on the left and click "Generate Decision Report".
               </p>
             </div>

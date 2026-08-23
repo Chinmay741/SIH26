@@ -792,10 +792,20 @@ async function openRecommendationForRecord(cropName, currentMethodName) {
 }
 
 async function runDirectRecommendation() {
-  const cropName = document.getElementById('rec-sim-crop').value;
-  const currentPractice = document.getElementById('rec-sim-practice').value;
+  const farmId = document.getElementById('rec-sim-farm-id')?.value || 'FM-2026-084';
+  const seasonName = document.getElementById('rec-sim-season')?.value || 'Kharif';
+  const landArea = document.getElementById('rec-sim-land-area')?.value || '2.5';
+  const landUnit = document.getElementById('rec-sim-land-unit')?.value || 'Acres';
+  const cropName = document.getElementById('rec-sim-crop')?.value || 'Rice';
+  const currentPractice = document.getElementById('rec-sim-practice')?.value || 'Flood';
   const villageId = currentUser?.village_id || '070001';
-  await requestAndRenderRecommendation(villageId, cropName, currentPractice);
+
+  await requestAndRenderRecommendation(villageId, cropName, currentPractice, {
+    farmId,
+    seasonName,
+    landArea,
+    landUnit
+  });
 }
 
 async function runMLPrediction() {
@@ -822,7 +832,7 @@ async function runMLPrediction() {
   }
 }
 
-async function requestAndRenderRecommendation(villageId, cropName, currentPracticeName) {
+async function requestAndRenderRecommendation(villageId, cropName, currentPracticeName, extraParams = {}) {
   const modal = document.getElementById('rec-modal');
   const loadingEl = document.getElementById('rec-modal-loading');
   const bodyEl = document.getElementById('rec-modal-body');
@@ -834,7 +844,11 @@ async function requestAndRenderRecommendation(villageId, cropName, currentPracti
   const res = await apiRequest('POST', '/api/recommendations', {
     villageId: String(villageId),
     cropName,
-    currentPracticeName
+    currentPracticeName,
+    farmId: extraParams.farmId,
+    seasonName: extraParams.seasonName,
+    landArea: extraParams.landArea,
+    landUnit: extraParams.landUnit
   });
 
   loadingEl.style.display = 'none';
@@ -874,6 +888,13 @@ async function requestAndRenderRecommendation(villageId, cropName, currentPracti
     // Reasons List
     const reasonsList = document.getElementById('rec-reasons-list');
     reasonsList.innerHTML = '';
+
+    const farmMetaLi = document.createElement('li');
+    farmMetaLi.style.fontWeight = 'bold';
+    farmMetaLi.style.color = '#0284c7';
+    farmMetaLi.textContent = `📍 Farm Metadata: ID ${r.farmId || extraParams.farmId || 'FM-2026-084'} • Season: ${r.seasonName || extraParams.seasonName || 'Kharif'} • Land Area: ${r.landArea || extraParams.landArea || '2.5'} ${r.landUnit || extraParams.landUnit || 'Acres'}`;
+    reasonsList.appendChild(farmMetaLi);
+
     if (Array.isArray(r.reasons)) {
       r.reasons.forEach(reason => {
         const li = document.createElement('li');

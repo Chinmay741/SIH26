@@ -6,12 +6,12 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
   const { t } = useLanguage();
 
   const sizeClasses = {
-    sm: "px-2 py-0.5 text-xs",
-    md: "px-2.5 py-1 text-xs sm:text-sm font-semibold",
-    lg: "px-3 py-1.5 text-sm font-bold",
-  }[size] || "px-2.5 py-1 text-xs";
+    sm: "px-2 py-0.5 text-xs font-semibold",
+    md: "px-2.5 py-1 text-xs font-semibold",
+    lg: "px-3 py-1 text-xs font-bold",
+  }[size] || "px-2.5 py-1 text-xs font-semibold";
 
-  // 1. Groundwater Risk Badges (Red, Yellow, Green)
+  // 1. Groundwater Risk Badges (Red, Yellow, Sky Blue)
   if (type === "risk") {
     switch (status?.toLowerCase()) {
       case "critical":
@@ -19,9 +19,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "red":
         return (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border border-[#f3a5a0] bg-[#fdf0ef] text-[#b3261e] ${sizeClasses}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-[#FEE2E2] text-[#991B1B] ${sizeClasses}`}
           >
-            {showIcon && <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#b3261e]" />}
+            {showIcon && <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#DC2626]" />}
             <span>{t("statusCritical")}</span>
           </span>
         );
@@ -31,9 +31,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "yellow":
         return (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border border-[#f3cc8a] bg-[#fef6e9] text-[#b87009] ${sizeClasses}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FEF3C7] text-[#B45309] ${sizeClasses}`}
           >
-            {showIcon && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#b87009]" />}
+            {showIcon && <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D97706]" />}
             <span>{t("statusWatch")}</span>
           </span>
         );
@@ -44,9 +44,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       default:
         return (
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border border-[#98cfa7] bg-[#eaf5ee] text-[#236338] ${sizeClasses}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border border-[#7DD3FC] bg-[#E0F2FE] text-[#0284C7] ${sizeClasses}`}
           >
-            {showIcon && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2d7a46]" />}
+            {showIcon && <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />}
             <span>{t("statusGood")}</span>
           </span>
         );
@@ -59,9 +59,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "high":
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-full border border-[#f3a5a0] bg-[#fdf0ef] text-[#b3261e] font-bold ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-full border border-[#FCA5A5] bg-[#FEE2E2] text-[#991B1B] font-bold ${sizeClasses}`}
           >
-            <ShieldAlert className="h-3.5 w-3.5" />
+            <ShieldAlert className="h-3.5 w-3.5 text-[#DC2626]" />
             <span>{t("priorityHigh")}</span>
           </span>
         );
@@ -69,7 +69,7 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "medium":
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-full border border-[#f3cc8a] bg-[#fef6e9] text-[#b87009] font-semibold ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-full border border-[#FDE68A] bg-[#FEF3C7] text-[#B45309] font-semibold ${sizeClasses}`}
           >
             <span>{t("priorityMedium")}</span>
           </span>
@@ -79,7 +79,7 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       default:
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-full border border-[#d8c8af] bg-[#f3ede2] text-[#63503e] ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-full border border-[#BAE6FD] bg-[#F0F7FF] text-[#334155] ${sizeClasses}`}
           >
             <span>{t("priorityLow")}</span>
           </span>
@@ -94,9 +94,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "adopted":
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-md border border-[#98cfa7] bg-[#eaf5ee] text-[#236338] font-bold ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-md border border-[#7DD3FC] bg-[#E0F2FE] text-[#0284C7] font-bold ${sizeClasses}`}
           >
-            <Check className="h-3.5 w-3.5 text-[#2d7a46]" />
+            <Check className="h-3.5 w-3.5 text-[#0284C7]" />
             <span>{t("statusAdopted")}</span>
           </span>
         );
@@ -105,9 +105,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "not_adopted":
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-md border border-[#f3a5a0] bg-[#fdf0ef] text-[#b3261e] font-bold ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-md border border-[#FCA5A5] bg-[#FEE2E2] text-[#991B1B] font-bold ${sizeClasses}`}
           >
-            <X className="h-3.5 w-3.5 text-[#b3261e]" />
+            <X className="h-3.5 w-3.5 text-[#DC2626]" />
             <span>{t("statusNotAdopted")}</span>
           </span>
         );
@@ -116,9 +116,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       case "partially_done":
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-md border border-[#f3cc8a] bg-[#fef6e9] text-[#b87009] font-bold ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-md border border-[#FDE68A] bg-[#FEF3C7] text-[#B45309] font-bold ${sizeClasses}`}
           >
-            <span className="h-2 w-2 rounded-full bg-[#b87009]" />
+            <span className="h-2 w-2 rounded-full bg-[#D97706]" />
             <span>{t("statusPartiallyDone")}</span>
           </span>
         );
@@ -127,9 +127,9 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
       default:
         return (
           <span
-            className={`inline-flex items-center gap-1 rounded-md border border-[#d8c8af] bg-[#f3ede2] text-[#63503e] font-medium ${sizeClasses}`}
+            className={`inline-flex items-center gap-1 rounded-md border border-[#BAE6FD] bg-[#F0F7FF] text-[#334155] font-medium ${sizeClasses}`}
           >
-            <Clock className="h-3.5 w-3.5 text-[#63503e]" />
+            <Clock className="h-3.5 w-3.5 text-[#334155]" />
             <span>{t("statusPending")}</span>
           </span>
         );
@@ -137,9 +137,8 @@ export function StatusBadge({ status, type = "risk", showIcon = true, size = "md
   }
 
   return (
-    <span className={`inline-flex items-center rounded-md bg-[#f3ede2] text-[#2e1f10] ${sizeClasses}`}>
+    <span className={`inline-flex items-center rounded-md bg-[#F0F7FF] text-[#0C4A6E] ${sizeClasses}`}>
       {status}
     </span>
   );
 }
-

@@ -1,12 +1,10 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
-import { useAuthRole, DEMO_PROFILES } from "../../context/AuthRoleContext";
+import { useAuthRole } from "../../context/AuthRoleContext";
+import { JalSaarthiLogo } from "../common/JalSaarthiLogo";
 import {
-  Droplets,
-  Sprout,
   Globe,
-  User,
   LogOut,
   LogIn,
   Menu,
@@ -15,39 +13,22 @@ import {
   Building2,
   ClipboardCheck,
   Users,
-  ShieldCheck,
   Sparkles
 } from "lucide-react";
-import { Button } from "../ui/button";
 
 export function GlobalNavbar() {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, supportedLanguages } = useLanguage();
   const { currentRole, currentUser, logout, openLoginModal, loginAsRole } = useAuthRole();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
 
-  const languages = [
+  const languagesList = supportedLanguages || [
     { code: "en", label: "English" },
     { code: "hi", label: "हिंदी" },
-    { code: "hr", label: "हरियाणवी" },
+    { code: "hr", label: "हरियाणवी" }
   ];
-
-  const navLinks = [
-    { name: t("navHome"), path: "/", roleRequired: null },
-    { name: "🤖 AI Prediction", path: "/predict", roleRequired: null },
-    { name: "⚡ Irrigation Engine", path: "/engine", roleRequired: null },
-    { name: t("navVillageDashboard"), path: "/village", roleRequired: "village_leader", icon: Users },
-    { name: t("navAuditorDashboard"), path: "/auditor", roleRequired: "auditor", icon: ClipboardCheck },
-    { name: t("navGovDashboard"), path: "/government", roleRequired: "government", icon: Building2 },
-  ];
-
-  const isActive = (path) => {
-    if (path === "/" && location.pathname === "/") return true;
-    if (path !== "/" && location.pathname.startsWith(path)) return true;
-    return false;
-  };
 
   const handleRoleQuickSwitch = (role) => {
     loginAsRole(role);
@@ -60,71 +41,32 @@ export function GlobalNavbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#e5dcce] bg-[#fcfaf6]/95 backdrop-blur-md transition-colors shadow-xs">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 w-full border-b border-[#BAE6FD] bg-white/95 backdrop-blur-md transition-colors">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         
         {/* Brand & Project Logo */}
         <Link
           to="/"
-          className="flex items-center gap-3 text-[#2e1f10] transition-opacity hover:opacity-90 focus-visible:outline-none"
+          className="flex items-center transition-opacity hover:opacity-90 focus-visible:outline-none"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#2d7a46] text-white shadow-sm shrink-0">
-            <div className="relative flex items-center justify-center">
-              <Droplets className="h-6 w-6 text-white" />
-              <Sprout className="h-4 w-4 text-[#eaf5ee] absolute -bottom-1 -right-1" />
-            </div>
-          </div>
-
-          <div className="flex flex-col text-left">
-            <div className="flex items-center gap-2">
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-[#2e1f10]">
-                {t("brandName")}
-              </span>
-              <span className="hidden lg:inline-flex items-center rounded-md bg-[#eaf5ee] border border-[#98cfa7] px-2 py-0.5 text-[11px] font-bold text-[#236338]">
-                SIH'26 Live
-              </span>
-            </div>
-            <span className="text-xs font-medium text-[#63503e] hidden sm:block line-clamp-1">
-              {t("brandSubtitle")}
-            </span>
-          </div>
+          <JalSaarthiLogo variant="light" size="md" />
         </Link>
-
-        {/* Desktop Navigation Links */}
-        <nav className="hidden xl:flex items-center gap-1.5 bg-[#ede3d4]/60 p-1.5 rounded-xl border border-[#d8c8af]">
-          {navLinks.map((item) => {
-            const active = isActive(item.path);
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-bold transition-colors ${
-                  active
-                    ? "bg-[#2d7a46] text-white shadow-sm"
-                    : "text-[#63503e] hover:bg-[#f3ede2] hover:text-[#2e1f10]"
-                }`}
-              >
-                {item.name}
-              </Link>
-            );
-          })}
-        </nav>
 
         {/* Right Section: Multilingual Selector + Role Switcher / Auth */}
         <div className="flex items-center gap-2 sm:gap-3">
           
-          {/* 3-Language Selector Bar */}
-          <div className="flex items-center rounded-lg border border-[#d8c8af] bg-white p-1 text-xs font-bold text-[#2e1f10] shadow-2xs">
-            <Globe className="h-3.5 w-3.5 text-[#63503e] ml-1 mr-1 hidden xs:inline" />
-            {languages.map((lang) => (
+          {/* Language Selector Bar (English, Hindi, Haryanvi) */}
+          <div className="flex items-center border border-[#BAE6FD] bg-[#F0F7FF] p-1 text-xs text-[#0C4A6E] rounded-lg shadow-2xs">
+            <Globe className="h-3.5 w-3.5 text-[#334155] ml-1.5 mr-1 hidden xs:inline" />
+            {languagesList.map((lang) => (
               <button
                 key={lang.code}
                 type="button"
                 onClick={() => setLanguage(lang.code)}
-                className={`rounded px-2.5 py-1 transition-colors ${
+                className={`px-2.5 py-1 text-xs font-semibold transition-all rounded-md cursor-pointer ${
                   language === lang.code
-                    ? "bg-[#2d7a46] text-white font-bold shadow-2xs"
-                    : "text-[#63503e] hover:bg-[#f3ede2] hover:text-[#2e1f10]"
+                    ? "bg-[#0284C7] text-white shadow-2xs"
+                    : "text-[#334155] hover:bg-white hover:text-[#0C4A6E]"
                 }`}
                 aria-label={`Switch language to ${lang.label}`}
               >
@@ -133,91 +75,91 @@ export function GlobalNavbar() {
             ))}
           </div>
 
-          {/* Role Quick-Switch Dropdown (Hackathon Reviewer Friendly) */}
+          {/* Role Quick-Switch Dropdown */}
           <div className="relative hidden md:block">
             <button
               type="button"
               onClick={() => setRoleDropdownOpen(!roleDropdownOpen)}
-              className="flex items-center gap-1.5 rounded-lg border border-[#d8c8af] bg-white px-3 py-1.5 text-xs font-bold text-[#2e1f10] shadow-2xs hover:bg-[#f3ede2] transition-colors"
+              className="flex items-center gap-1.5 border border-[#BAE6FD] bg-white px-3 py-1.5 text-xs font-semibold text-[#0C4A6E] hover:bg-[#F0F7FF] hover:border-[#7DD3FC] transition-all rounded-lg cursor-pointer"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#b87009]" />
+              <Sparkles className="h-3.5 w-3.5 text-[#D97706]" />
               <span>
                 {currentRole === "public"
                   ? t("switchRole")
                   : currentRole === "village_leader"
-                  ? "🌾 Village Chief"
+                  ? t("personaVillage")
                   : currentRole === "auditor"
-                  ? "📋 Auditor"
-                  : "🏛️ Govt Official"}
+                  ? t("personaAuditor")
+                  : t("personaGov")}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[#63503e]" />
+              <ChevronDown className="h-3.5 w-3.5 text-[#334155]" />
             </button>
 
             {roleDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#d8c8af] bg-white p-2 shadow-xl z-50 animate-in fade-in zoom-in-95">
-                <div className="px-2 py-1.5 border-b border-[#ede3d4] mb-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#63503e]">
-                    {t("switchRole")} / Demo Persona
+              <div className="absolute right-0 mt-2 w-72 border border-[#BAE6FD] bg-white p-2 shadow-lg rounded-xl z-50 animate-in fade-in duration-150 text-xs">
+                <div className="px-2.5 py-1.5 border-b border-[#E0F2FE] mb-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#334155]">
+                    {t("switchRole")} / {t("demoAccess")}
                   </p>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => handleRoleQuickSwitch("village_leader")}
-                  className={`w-full flex items-center gap-2.5 rounded-lg p-2 text-left text-xs font-bold transition-colors ${
+                  className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg text-left text-xs font-semibold transition-colors cursor-pointer ${
                     currentRole === "village_leader"
-                      ? "bg-[#eaf5ee] text-[#236338]"
-                      : "text-[#2e1f10] hover:bg-[#fcfaf6]"
+                      ? "bg-[#E0F2FE] text-[#0284C7]"
+                      : "text-[#0C4A6E] hover:bg-[#F0F7FF]"
                   }`}
                 >
-                  <Users className="h-4 w-4 text-[#2d7a46]" />
+                  <Users className="h-4 w-4 text-[#0284C7] shrink-0" />
                   <div>
                     <div>{t("navVillageDashboard")}</div>
-                    <span className="text-[10px] text-[#63503e] font-normal">Farmer database & advisory</span>
+                    <span className="text-[10px] text-[#334155] font-normal">{t("personaVillageSub")}</span>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleRoleQuickSwitch("auditor")}
-                  className={`w-full flex items-center gap-2.5 rounded-lg p-2 text-left text-xs font-bold transition-colors ${
+                  className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg text-left text-xs font-semibold transition-colors cursor-pointer ${
                     currentRole === "auditor"
-                      ? "bg-[#e9f2f8] text-[#154c79]"
-                      : "text-[#2e1f10] hover:bg-[#fcfaf6]"
+                      ? "bg-[#E0F2FE] text-[#0284C7]"
+                      : "text-[#0C4A6E] hover:bg-[#F0F7FF]"
                   }`}
                 >
-                  <ClipboardCheck className="h-4 w-4 text-[#1b5e91]" />
+                  <ClipboardCheck className="h-4 w-4 text-[#0284C7] shrink-0" />
                   <div>
                     <div>{t("navAuditorDashboard")}</div>
-                    <span className="text-[10px] text-[#63503e] font-normal">Seasonal verification audits</span>
+                    <span className="text-[10px] text-[#334155] font-normal">{t("personaAuditorSub")}</span>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleRoleQuickSwitch("government")}
-                  className={`w-full flex items-center gap-2.5 rounded-lg p-2 text-left text-xs font-bold transition-colors ${
+                  className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg text-left text-xs font-semibold transition-colors cursor-pointer ${
                     currentRole === "government"
-                      ? "bg-[#fef6e9] text-[#b87009]"
-                      : "text-[#2e1f10] hover:bg-[#fcfaf6]"
+                      ? "bg-[#FEF3C7] text-[#B45309]"
+                      : "text-[#0C4A6E] hover:bg-[#F0F7FF]"
                   }`}
                 >
-                  <Building2 className="h-4 w-4 text-[#b87009]" />
+                  <Building2 className="h-4 w-4 text-[#B45309] shrink-0" />
                   <div>
                     <div>{t("navGovDashboard")}</div>
-                    <span className="text-[10px] text-[#63503e] font-normal">GIS & intervention priority</span>
+                    <span className="text-[10px] text-[#334155] font-normal">{t("personaGovSub")}</span>
                   </div>
                 </button>
 
                 {currentRole !== "public" && (
-                  <div className="mt-1 pt-1 border-t border-[#ede3d4]">
+                  <div className="mt-1 pt-1 border-t border-[#E0F2FE]">
                     <button
                       type="button"
                       onClick={() => handleRoleQuickSwitch("public")}
-                      className="w-full flex items-center gap-2 rounded-lg p-2 text-left text-xs font-bold text-[#b3261e] hover:bg-[#fdf0ef]"
+                      className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs font-semibold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
                     >
                       <LogOut className="h-3.5 w-3.5" />
-                      <span>{t("navLogout")} (Back to Public)</span>
+                      <span>{t("navLogout")} ({t("publicView")})</span>
                     </button>
                   </div>
                 )}
@@ -227,21 +169,21 @@ export function GlobalNavbar() {
 
           {/* Login / Profile Button */}
           {currentRole === "public" ? (
-            <Button
-              size="sm"
+            <button
+              type="button"
               onClick={() => openLoginModal("village_leader")}
-              className="gap-1.5 font-bold bg-[#2d7a46] hover:bg-[#236338] text-white text-xs sm:text-sm h-9 sm:h-10 rounded-lg px-3 sm:px-4"
+              className="flex items-center gap-1.5 font-semibold bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs h-9 px-3.5 rounded-lg transition-colors cursor-pointer shadow-2xs"
             >
-              <LogIn className="h-4 w-4" />
+              <LogIn className="h-3.5 w-3.5" />
               <span>{t("navLogin")}</span>
-            </Button>
+            </button>
           ) : (
             <div className="flex items-center gap-2">
               <div className="hidden sm:flex flex-col text-right">
-                <span className="text-xs font-bold text-[#2e1f10] line-clamp-1">
+                <span className="text-xs font-bold text-[#0C4A6E] line-clamp-1">
                   {currentUser?.name}
                 </span>
-                <span className="text-[10px] text-[#63503e] line-clamp-1">
+                <span className="text-[10px] text-[#334155] line-clamp-1">
                   {currentUser?.location}
                 </span>
               </div>
@@ -249,10 +191,10 @@ export function GlobalNavbar() {
                 type="button"
                 onClick={logout}
                 title={t("navLogout")}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#f3a5a0] bg-[#fdf0ef] text-[#b3261e] hover:bg-[#fce5e3] transition-colors"
+                className="flex h-8 w-8 items-center justify-center border border-[#FEE2E2] bg-[#FEE2E2]/60 text-[#991B1B] hover:bg-[#FEE2E2] transition-colors rounded-lg cursor-pointer"
                 aria-label="Logout"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
@@ -261,10 +203,10 @@ export function GlobalNavbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-[#d8c8af] bg-white text-[#2e1f10]"
+            className="md:hidden flex h-9 w-9 items-center justify-center border border-[#BAE6FD] bg-white text-[#0C4A6E] rounded-lg cursor-pointer"
             aria-label="Toggle menu"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
 
@@ -272,47 +214,30 @@ export function GlobalNavbar() {
 
       {/* Mobile Sheet Menu */}
       {mobileMenuOpen && (
-        <div className="xl:hidden border-t border-[#e5dcce] bg-[#fcfaf6] px-4 py-4 space-y-3">
-          <div className="space-y-1">
-            {navLinks.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold ${
-                  isActive(item.path)
-                    ? "bg-[#2d7a46] text-white"
-                    : "text-[#2e1f10] hover:bg-[#ede3d4]"
-                }`}
-              >
-                {item.name}
-              </Link>
-            ))}
-          </div>
-
-          <div className="pt-3 border-t border-[#ede3d4]">
-            <p className="text-xs font-bold text-[#63503e] mb-2">{t("switchRole")} (1-Click Demo)</p>
+        <div className="md:hidden border-t border-[#BAE6FD] bg-white px-4 py-4 space-y-3">
+          <div>
+            <p className="text-xs font-bold text-[#334155] mb-2">{t("switchRole")} (1-Click Demo)</p>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => handleRoleQuickSwitch("village_leader")}
-                className="p-2 rounded-lg bg-[#eaf5ee] border border-[#98cfa7] text-[11px] font-bold text-[#236338] text-center"
+                className="p-2 rounded-lg bg-[#E0F2FE] border border-[#7DD3FC] text-[11px] font-bold text-[#0284C7] text-center cursor-pointer"
               >
-                🌾 Village
+                {t("personaVillage")}
               </button>
               <button
                 type="button"
                 onClick={() => handleRoleQuickSwitch("auditor")}
-                className="p-2 rounded-lg bg-[#e9f2f8] border border-[#91c4e6] text-[11px] font-bold text-[#154c79] text-center"
+                className="p-2 rounded-lg bg-[#E0F2FE] border border-[#7DD3FC] text-[11px] font-bold text-[#0284C7] text-center cursor-pointer"
               >
-                📋 Auditor
+                {t("personaAuditor")}
               </button>
               <button
                 type="button"
                 onClick={() => handleRoleQuickSwitch("government")}
-                className="p-2 rounded-lg bg-[#fef6e9] border border-[#f3cc8a] text-[11px] font-bold text-[#b87009] text-center"
+                className="p-2 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[11px] font-bold text-[#B45309] text-center cursor-pointer"
               >
-                🏛️ Official
+                {t("personaGov")}
               </button>
             </div>
           </div>
@@ -322,3 +247,4 @@ export function GlobalNavbar() {
   );
 }
 
+export default GlobalNavbar;

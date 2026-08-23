@@ -13,11 +13,36 @@ const groundwaterHeatmapRoutes = require('./routes/groundwaterHeatmap.routes');
 
 const app = express();
 
+// Enable CORS for all frontend origins (port 5173, 5174, 5175, etc.)
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, PATCH, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Serve static developer demo dashboard
 app.use(express.static(path.join(__dirname, '../frontend')));
+
+// Root route handler
+app.get('/', (req, res) => {
+  const indexPath = path.join(__dirname, '../frontend/index.html');
+  const fs = require('fs');
+  if (fs.existsSync(indexPath)) {
+    return res.sendFile(indexPath);
+  }
+  res.status(200).json({
+    status: 'ok',
+    service: 'JalSaarthi API Engine',
+    health: '/api/health'
+  });
+});
 
 // Mount routes
 app.use('/api/auth', authRoutes);
