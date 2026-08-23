@@ -190,7 +190,7 @@ export function AreaLookupPanel({ titleOverride }) {
 
   const dict = REPORT_DICTIONARY[activeLang] || REPORT_DICTIONARY.en;
   const currentTranslation = report?.multilingualReport?.[activeLang] || report?.multilingualReport?.en || null;
-  const mappedSchemes = report?.schemes || [];
+  const mappedSchemes = report?.applicableSchemes || report?.schemes || [];
 
   return (
     <div className="w-full text-left space-y-6">
@@ -637,63 +637,60 @@ export function AreaLookupPanel({ titleOverride }) {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    {mappedSchemes.map((scheme) => {
-                      const schemeLang = scheme.multilingual?.[activeLang] || scheme.multilingual?.en || null;
-                      const whyRelevant = schemeLang?.why_relevant || scheme.why_relevant;
-                      const conditions = schemeLang?.conditions_to_check || scheme.conditions_to_check || [];
+                    {mappedSchemes.map((scheme, sIdx) => {
+                      const schemeName = scheme.name || scheme.scheme_name || `Government Subsidy Scheme ${sIdx + 1}`;
+                      const description = scheme.description || scheme.why_relevant;
+                      const benefits = scheme.benefitDescription || scheme.recommended_intervention;
+                      const eligibility = scheme.eligibility;
+                      const link = scheme.externalLink || scheme.external_link || scheme.official_source?.url;
 
                       return (
-                        <div key={scheme.scheme_id} className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-3 shadow-2xs flex flex-col justify-between">
+                        <div key={scheme.id || scheme.scheme_id || sIdx} className="rounded-xl bg-[#F0F7FF] p-4 border border-[#BAE6FD] space-y-3 shadow-2xs flex flex-col justify-between">
                           <div className="space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <h4 className="font-bold text-sm text-[#0C4A6E]">
-                                {scheme.scheme_name}
+                                {schemeName}
                               </h4>
-                              <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${
-                                scheme.priority === 'HIGH' ? 'bg-[#0284C7] text-white' : 'bg-[#334155] text-white'
-                              }`}>
-                                {dict.relevanceScoreLabel}: {scheme.relevance_score}%
+                              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 bg-[#0284C7] text-white">
+                                {scheme.governmentLevel || scheme.government_level || 'GOVT SCHEME'}
                               </span>
                             </div>
 
                             <p className="text-[#334155] text-xs leading-relaxed font-normal">
-                              {whyRelevant}
+                              {description}
                             </p>
 
-                            <div className="rounded-lg bg-white p-2.5 border border-[#BAE6FD] flex items-center justify-between text-[11px] font-medium">
-                              <span className="text-[#334155]">{dict.recommendedInterventionLabel}:</span>
-                              <span className="text-[#0284C7] font-semibold">{scheme.recommended_intervention}</span>
-                            </div>
+                            {benefits && (
+                              <div className="rounded-lg bg-white p-2.5 border border-[#BAE6FD] text-[11px]">
+                                <span className="text-[#0C4A6E] font-bold block mb-0.5">Key Assistance & Subsidy:</span>
+                                <span className="text-[#334155]">{benefits}</span>
+                              </div>
+                            )}
 
-                            {conditions.length > 0 && (
-                              <div className="space-y-1 pt-1">
-                                <span className="text-[10px] font-bold text-[#334155] uppercase tracking-wider block">
-                                  {dict.conditionsTitle}:
-                                </span>
-                                {conditions.map((cond, idx) => (
-                                  <div key={idx} className="flex items-center gap-1.5 text-[11px] text-[#334155]">
-                                    <Check className="h-3 w-3 text-[#0284C7] shrink-0" />
-                                    <span>{cond}</span>
-                                  </div>
-                                ))}
+                            {eligibility && (
+                              <div className="rounded-lg bg-white/70 p-2.5 border border-[#BAE6FD] text-[11px] space-y-1">
+                                <span className="text-[#0C4A6E] font-bold block">Eligibility & Target Focus:</span>
+                                <p className="text-[#334155] leading-normal">{eligibility}</p>
                               </div>
                             )}
                           </div>
 
-                          <div className="pt-2 border-t border-[#BAE6FD] flex items-center justify-between">
-                            <span className="text-[10px] font-semibold text-[#334155]">
-                              {scheme.official_source?.organization}
-                            </span>
-                            <a
-                              href={scheme.official_source?.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[#0284C7] hover:underline"
-                            >
-                              <span>{dict.officialPortalBtn}</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          </div>
+                          {link && (
+                            <div className="pt-2 border-t border-[#BAE6FD] flex items-center justify-between">
+                              <span className="text-[10px] font-semibold text-[#334155]">
+                                Official Government Portal
+                              </span>
+                              <a
+                                href={link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-[#0284C7] hover:underline"
+                              >
+                                <span>{dict.officialPortalBtn || "Visit Official Portal"}</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
+                          )}
                         </div>
                       );
                     })}

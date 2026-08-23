@@ -10,6 +10,7 @@ const recommendationRoutes = require('./routes/recommendation.routes');
 const mlRoutes = require('./routes/ml.routes');
 const sustainabilityScoreRoutes = require('./routes/sustainabilityScore.routes');
 const groundwaterHeatmapRoutes = require('./routes/groundwaterHeatmap.routes');
+const agricultureRoutes = require('./routes/agriculture.routes');
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.get('/', (req, res) => {
 
 // Mount routes
 app.use('/api/auth', authRoutes);
+app.use('/api', agricultureRoutes);
 app.use('/api', sustainabilityScoreRoutes);
 app.use('/api/groundwater', groundwaterHeatmapRoutes);
 app.use('/api/farms', farmRoutes);

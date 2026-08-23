@@ -2,6 +2,7 @@ const villageService = require('./villageService');
 const groundwaterService = require('./groundwaterService');
 const weatherService = require('./weatherService');
 const soilService = require('./soilService');
+const schemeService = require('./scheme.service');
 const { evaluateRecommendation } = require('../engine/recommendationEngine');
 
 async function generateRecommendation(payload) {
@@ -51,6 +52,23 @@ async function generateRecommendation(payload) {
     landArea: landArea || '2.5',
     landUnit: landUnit || 'Acres'
   });
+
+  // 6. Fetch Government Subsidy Schemes from Database
+  try {
+    const dbSchemes = await schemeService.getSchemes();
+    recommendationReport.applicableSchemes = dbSchemes.map(s => ({
+      id: s.scheme_id,
+      name: s.name,
+      description: s.description,
+      governmentLevel: s.government_level,
+      benefitDescription: s.benefit_description,
+      eligibility: s.eligibility,
+      applicationInformation: s.application_information,
+      externalLink: s.external_link
+    }));
+  } catch (err) {
+    console.warn("Could not fetch schemes from database:", err.message);
+  }
 
   return recommendationReport;
 }

@@ -160,6 +160,11 @@ async function evaluateRecommendation(context) {
       report.seasonName = context.seasonName || 'Kharif';
       report.landArea = context.landArea || '2.5';
       report.landUnit = context.landUnit || 'Acres';
+      report.cropHelpBenefits = {
+        en: bestPractice.cropBenefits || "Delivers water & nutrients directly to the root zone, reducing weed growth and preventing disease.",
+        hi: bestPractice.cropBenefits_hi || "पानी और पोषक तत्व सीधे जड़ों तक पहुंचाता है, खरपतवार घटाता है और फसल रोगों से बचाता है।",
+        hr: bestPractice.cropBenefits_hr || "पाणी अर खाद सीधा जड़ में जावै सै, 60% घास घटावै सै अर फसल बीमारी ते बचे सै।"
+      };
       report.multilingualReport = translateReport(report);
       return report;
 }

@@ -2,38 +2,83 @@
   "practices": [
     {
       "id": "Flood",
-      "name": "Flood Irrigation (पारंपरिक बहाव)",
+      "name": "Flood / Surface Flooding (पारंपरिक बहाव)",
       "waterEfficiency": "Low",
       "waterSavingsPercentage": 0,
-      "energySavingsPercentage": 0
+      "energySavingsPercentage": 0,
+      "cropBenefits": "Conventional flooding leads to 35%+ evaporation, soil compaction, root suffocation, and nutrient leaching.",
+      "cropBenefits_hi": "पारंपरिक बहाव सिंचाई से 35% पानी भाप बनकर उड़ जाता है, मिट्टी सख्त होती है और जड़ों का दम घुटता है।",
+      "cropBenefits_hr": "पुराने बहाव ते 35% पाणी उड़ जावै सै, माटी कड़ी होवै सै अर जड़ां न हवा नी मिलती।"
+    },
+    {
+      "id": "Border Strip",
+      "name": "Border Strip Flooding (पट्टी सिंचाई)",
+      "waterEfficiency": "Medium-Low",
+      "waterSavingsPercentage": 12,
+      "energySavingsPercentage": 8,
+      "cropBenefits": "Provides controlled uniform water flow across level field strips; reduces deep percolation losses compared to unguided flooding.",
+      "cropBenefits_hi": "समान क्यारियों में नियंत्रित जल प्रवाह देता है; गहरे पानी के रिसाव की बर्बादी कम करता है।",
+      "cropBenefits_hr": "छोटे क्यारियां बनाके पाणी न काबू में रखै सै; पाणी की बर्बादी घटावै सै।"
+    },
+    {
+      "id": "Check Basin",
+      "name": "Check Basin Irrigation (प्याला सिंचाई)",
+      "waterEfficiency": "Medium-Low",
+      "waterSavingsPercentage": 15,
+      "energySavingsPercentage": 10,
+      "cropBenefits": "Allows water to settle evenly in check basins; prevents soil erosion and optimizes root absorption in flat terrain.",
+      "cropBenefits_hi": "क्यारियों में पानी समान रूप से बैठता है; मिट्टी के कटाव को रोकता है और जड़ों के पानी सोखने में सुधार करता है।",
+      "cropBenefits_hr": "प्याला क्यारी में पाणी एकसार बैठै सै; माटी का कटाव रोकै सै अर जड़ां न बढ़िया पाणी देवै सै।"
     },
     {
       "id": "Furrow",
       "name": "Furrow Irrigation (नाली सिंचाई)",
       "waterEfficiency": "Medium-Low",
-      "waterSavingsPercentage": 15,
-      "energySavingsPercentage": 10
+      "waterSavingsPercentage": 20,
+      "energySavingsPercentage": 15,
+      "cropBenefits": "Wets crop root zone through capillary action along ridges without submerging crop stems; ideal for Cotton, Maize, and Sugarcane.",
+      "cropBenefits_hi": "मेंड़ (ridges) के साथ जड़ों में नमी पहुंचाता है बिना तने को डुबोए; कपास और मक्के के लिए अत्यधिक उपयुक्त।",
+      "cropBenefits_hr": "नाली अर डोल के जरिए जड़ में पाणी पहुंचावै सै; कपास अर मक्के खात्तर खरी तरकीब।"
     },
     {
       "id": "Sprinkler",
       "name": "Sprinkler Irrigation (फव्वारा सिंचाई)",
       "waterEfficiency": "High",
       "waterSavingsPercentage": 35,
-      "energySavingsPercentage": 25
+      "energySavingsPercentage": 25,
+      "cropBenefits": "Provides uniform overhead mist cooling crop canopy during dry heat spells; prevents soil crusting and improves germination in Wheat, Mustard, and Bajra.",
+      "cropBenefits_hi": "फसल पर समान फुहार से तापमान ठंडा रखता है; मिट्टी पर पपड़ी जमने से रोकता है; गेहूं, सरसों व बाजरा के जमाव को 25% बढ़ाता है।",
+      "cropBenefits_hr": "फसलों पै मेंह की ढालां हल्का पाणी छिड़कै सै; माटी न ठंडी रखै सै अर गेहूं-सरसों का जमाव घणा बढ़िया करै सै।"
     },
     {
       "id": "Drip",
       "name": "Drip Irrigation (टपक सिंचाई)",
       "waterEfficiency": "Very High",
       "waterSavingsPercentage": 55,
-      "energySavingsPercentage": 40
+      "energySavingsPercentage": 40,
+      "cropBenefits": "Delivers water & fertigation nutrients drop-by-drop directly to the root zone; reduces weed emergence by 60%; prevents fungal leaf diseases and lodging.",
+      "cropBenefits_hi": "पानी और उर्वरक सीधे बूंद-बूंद पौधों की जड़ों तक पहुंचाता है; खरपतवार 60% घटाता है; फंगल पत्तियों के रोगों और फसल गिरने (lodging) से बचाता है।",
+      "cropBenefits_hr": "पाणी अर खाद सीधा बूंद-बूंद जड़ में जावै सै; 60% घास कम होवै सै अर फसल बीमारी ते बचे सै।"
     },
     {
       "id": "Underground Pipeline & AWD",
       "name": "Underground Pipeline & AWD (भूमिगत पाइपलाइन)",
       "waterEfficiency": "High",
       "waterSavingsPercentage": 30,
-      "energySavingsPercentage": 20
+      "energySavingsPercentage": 20,
+      "cropBenefits": "Eliminates unlined canal seepage losses; allows periodic soil aeration/oxygenation in Paddy; strengthens root anchorage and prevents sulfide toxicity.",
+      "cropBenefits_hi": "सिंचाई नालियों में 100% पानी का रिसाव रोकता है; धान की जड़ों को ऑक्सीजन देता है; पौधे की जड़ों को मजबूत कर धान को गिरने से बचाता है।",
+      "cropBenefits_hr": "खाले का पाणी रिसण ते बचावै सै; धान की जड़ां न सांस लेण देवै सै अर फसल न ढहण ते बचावै सै।"
+    },
+    {
+      "id": "Rainfed",
+      "name": "Rainfed (वर्षा आधारित)",
+      "waterEfficiency": "Natural",
+      "waterSavingsPercentage": 100,
+      "energySavingsPercentage": 100,
+      "cropBenefits": "Relies on natural precipitation and deep root extraction; paired with soil moisture conservation mulching.",
+      "cropBenefits_hi": "प्राकृतिक वर्षा और गहरी जड़ों पर निर्भर; मिट्टी की नमी बचाने हेतु पराली मल्चिंग के साथ सर्वोत्तम।",
+      "cropBenefits_hr": "कुदरती मेंह अर गहरी जड़ां पै निर्भर; माटी की नमी बचाण खात्तर पराली बिछाओ।"
     }
   ]
 }

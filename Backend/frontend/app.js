@@ -832,6 +832,31 @@ async function runMLPrediction() {
   }
 }
 
+let currentModalLang = 'en';
+let lastRecommendationData = null;
+
+function setRecModalLang(lang) {
+  currentModalLang = lang;
+  ['en', 'hi', 'hr'].forEach(l => {
+    const btn = document.getElementById(`rec-lang-${l}`);
+    if (btn) {
+      if (l === lang) {
+        btn.style.background = '#0284c7';
+        btn.style.color = '#ffffff';
+        btn.style.border = 'none';
+      } else {
+        btn.style.background = '#ffffff';
+        btn.style.color = '#334155';
+        btn.style.border = '1px solid #cbd5e1';
+      }
+    }
+  });
+
+  if (lastRecommendationData) {
+    renderRecommendationModalContent(lastRecommendationData);
+  }
+}
+
 async function requestAndRenderRecommendation(villageId, cropName, currentPracticeName, extraParams = {}) {
   const modal = document.getElementById('rec-modal');
   const loadingEl = document.getElementById('rec-modal-loading');
@@ -856,53 +881,340 @@ async function requestAndRenderRecommendation(villageId, cropName, currentPracti
 
   if (res.status === 200 && res.data?.data) {
     const r = res.data.data;
-
-    // Badges & Action
-    const actionBadge = document.getElementById('rec-action-badge');
-    actionBadge.textContent = r.actionRequired ? r.actionRequired.replace(/_/g, ' ') : 'RECOMMENDATION';
-    actionBadge.className = 'status-badge ' + (r.actionRequired === 'CHANGE_RECOMMENDED' ? 'adopted' : 'pending');
-
-    const gwBadge = document.getElementById('rec-gw-badge');
-    gwBadge.textContent = `GW STATUS: ${r.groundwaterStatus || 'ALERT'}`;
-    gwBadge.className = 'status-badge ' + (r.groundwaterStatus === 'CRITICAL' || r.groundwaterStatus === 'HIGH' ? 'not-adopted' : 'adopted');
-
-    // Title / Transition
-    document.getElementById('rec-current-text').textContent = r.currentPractice || currentPracticeName || 'Flood';
-    document.getElementById('rec-recommended-text').textContent = r.recommendedPractice?.name || 'Drip Irrigation';
-
-    // Savings
-    document.getElementById('rec-water-saved-pct').textContent = `${r.waterSavingsPercentage || 0}%`;
-    document.getElementById('rec-water-saved-vol').textContent = `${r.estimatedWaterSavedM3PerHa || 0} m³/ha`;
-    document.getElementById('rec-energy-saved-pct').textContent = `${r.energySavedPercentage || 0}%`;
-
-    // Diagnostics
-    document.getElementById('diag-gw-val').textContent = `${r.diagnostics?.groundwaterLevelMeters || 10.5} m bgl`;
-    document.getElementById('diag-gw-trend').textContent = `Trend: ${r.diagnostics?.groundwaterTrend || 'DECLINING'}`;
-
-    document.getElementById('diag-weather-val').textContent = `Rain: ${r.diagnostics?.rainfallRecentMm || 0}mm (Fcst: ${r.diagnostics?.rainfallForecastMm || 0}mm)`;
-    document.getElementById('diag-weather-temp').textContent = `Temp: ${r.diagnostics?.temperature || 28}°C | ET₀: ${r.diagnostics?.et0 || 4.2} mm/d`;
-
-    document.getElementById('diag-soil-type').textContent = r.diagnostics?.soilType || 'Loamy Alluvium';
-    document.getElementById('diag-soil-texture').textContent = `Texture: ${r.diagnostics?.soilTexture || 'Medium'}`;
-
-    // Reasons List
-    const reasonsList = document.getElementById('rec-reasons-list');
-    reasonsList.innerHTML = '';
-
-    const farmMetaLi = document.createElement('li');
-    farmMetaLi.style.fontWeight = 'bold';
-    farmMetaLi.style.color = '#0284c7';
-    farmMetaLi.textContent = `📍 Farm Metadata: ID ${r.farmId || extraParams.farmId || 'FM-2026-084'} • Season: ${r.seasonName || extraParams.seasonName || 'Kharif'} • Land Area: ${r.landArea || extraParams.landArea || '2.5'} ${r.landUnit || extraParams.landUnit || 'Acres'}`;
-    reasonsList.appendChild(farmMetaLi);
-
-    if (Array.isArray(r.reasons)) {
-      r.reasons.forEach(reason => {
-        const li = document.createElement('li');
-        li.textContent = reason;
-        reasonsList.appendChild(li);
-      });
-    }
+    r._extraParams = extraParams;
+    lastRecommendationData = r;
+    renderRecommendationModalContent(r);
   } else {
+    alert(`Failed to fetch recommendation: ${res.data?.message || 'Error occurred'}`);
+    closeRecModal();
+  }
+}
+
+function renderRecommendationModalContent(r) {
+  const extraParams = r._extraParams || {};
+  const lang = currentModalLang || 'en';
+  const multi = r.multilingualReport?.[lang] || r.multilingualReport?.en || {};
+
+  const UI_LABELS = {
+    en: {
+      modalTitle: "🌱 AI Irrigation Advisory & Climate Diagnostics",
+      actionChange: "CHANGE RECOMMENDED",
+      actionMaintain: "MAINTAIN CURRENT PRACTICE",
+      currentLabel: "CURRENT PRACTICE",
+      recommendedLabel: "RECOMMENDED PRACTICE",
+      waterSavedLabel: "Water Saved",
+      volSavedLabel: "Volume Saved",
+      energySavedLabel: "Pumping Energy Saved",
+      diagTitle: "Environmental & Geolocation Diagnostics",
+      gwLabel: "💧 Groundwater Depth",
+      weatherLabel: "🌧️ Rainfall & Weather",
+      soilLabel: "🌍 Soil Profile",
+      reasonsTitle: "Agronomic Rationale & Scientific Plan",
+      schemesTitle: "🏛️ Applicable Government Schemes & Subsidies",
+      stagesTitle: "📅 Detailed Crop Growth Stages & Water Management Plan",
+      closeBtn: "Close Advisory",
+      cropHelpTitle: "🌱 How Suggested Irrigation Helps Your Crop:",
+      currentPractice: r.currentPractice || 'Flood / Surface Flooding',
+      recommendedPractice: r.recommendedPractice?.name || 'Drip Irrigation (टपक सिंचाई)'
+    },
+    hi: {
+      modalTitle: "🌱 एआई सिंचाई सलाह एवं भूजल जलवायु विश्लेषण",
+      actionChange: "सिंचाई तकनीक परिवर्तन अनुशंसित",
+      actionMaintain: "वर्तमान तकनीक जारी रखें",
+      currentLabel: "वर्तमान सिंचाई तकनीक",
+      recommendedLabel: "अनुशंसित नई सिंचाई तकनीक",
+      waterSavedLabel: "जल की कुल बचत",
+      volSavedLabel: "आयतन जल बचत",
+      energySavedLabel: "बिजली-डीजल ऊर्जा बचत",
+      diagTitle: "पर्यावरण एवं भूजल स्थिति विश्लेषण",
+      gwLabel: "💧 भूजल गहराई",
+      weatherLabel: "🌧️ वर्षा एवं मौसम",
+      soilLabel: "🌍 मृदा (मिट्टी) प्रकार",
+      reasonsTitle: "कृषि वैज्ञानिक कारण एवं कार्य योजना",
+      schemesTitle: "🏛️ उपलब्ध सरकारी सब्सिडी योजनाएं",
+      stagesTitle: "📅 फसल विकास चरण एवं सिंचाई समय सारणी",
+      closeBtn: "सलाह रिपोर्ट बंद करें",
+      cropHelpTitle: "🌱 अनुशंसित सिंचाई तकनीक से आपकी फसल को लाभ:",
+      currentPractice: "पारंपरिक बहाव सिंचाई (Flood)",
+      recommendedPractice: "टपक सिंचाई (Drip Irrigation)"
+    },
+    hr: {
+      modalTitle: "🌱 हरियाणवी एआई भूजल अर सिंचाई सलाह रिपोर्ट",
+      actionChange: "तकनीक बदलो (अनुशंसित)",
+      actionMaintain: "पुरानी तरकीब चालू रखो",
+      currentLabel: "पुरानी सिंचाई तरकीब",
+      recommendedLabel: "सबसे खरी नई तरकीब",
+      waterSavedLabel: "कुल पाणी की बचत",
+      volSavedLabel: "बचाया पाणी",
+      energySavedLabel: "ट्यूबल मोटर बिजली बचत",
+      diagTitle: "गाँव का पाणी अर मौसम का हाल",
+      gwLabel: "💧 पाणी (भूजल) की गहराई",
+      weatherLabel: "🌧️ मेंह अर हवा-तापमान",
+      soilLabel: "🌍 खेत की माटी",
+      reasonsTitle: "जिमींदारां खात्तर खरी सलाह अर वजह",
+      schemesTitle: "🏛️ सरकारी योजनाएं अर सब्सिडी छूट",
+      stagesTitle: "📅 फसल में पाणी पिलाण के मुख्य टेम",
+      closeBtn: "सलाह बंद करो",
+      cropHelpTitle: "🌱 इस तरकीब ते थारी फसल न के फायदा होगा:",
+      currentPractice: "पुराना बहाव पाणी (Flood)",
+      recommendedPractice: "टपक ड्रिप सेट (Drip Irrigation)"
+    }
+  };
+
+  const ui = UI_LABELS[lang] || UI_LABELS.en;
+
+  const helpTitleEl = document.getElementById('rec-lbl-crop-help-title');
+  if (helpTitleEl) helpTitleEl.textContent = ui.cropHelpTitle;
+
+  const helpTextEl = document.getElementById('rec-crop-help-text');
+  if (helpTextEl) {
+    let benefitStr = r.cropHelpBenefits?.[lang] || r.cropHelpBenefits?.en;
+    if (!benefitStr) {
+      if (lang === 'hi') {
+        benefitStr = "पानी और पोषक तत्व सीधे बूंद-बूंद पौधों की जड़ों तक पहुंचाता है; खरपतवार 60% घटाता है; फंगल पत्तियों के रोगों और फसल गिरने (lodging) से बचाता है।";
+      } else if (lang === 'hr') {
+        benefitStr = "पाणी अर खाद सीधा बूंद-बूंद जड़ में जावै सै; 60% घास कम होवै सै अर फसल बीमारी ते बचे सै।";
+      } else {
+        benefitStr = "Delivers water & fertigation nutrients drop-by-drop directly to the root zone; reduces weed emergence by 60%; prevents fungal leaf diseases and lodging.";
+      }
+    }
+    helpTextEl.textContent = benefitStr;
+  }
+
+  const titleEl = document.getElementById('rec-modal-title');
+  if (titleEl) titleEl.textContent = ui.modalTitle;
+
+  const lblCurr = document.getElementById('rec-lbl-current');
+  if (lblCurr) lblCurr.textContent = ui.currentLabel;
+
+  const lblRec = document.getElementById('rec-lbl-recommended');
+  if (lblRec) lblRec.textContent = ui.recommendedLabel;
+
+  const lblWS = document.getElementById('rec-lbl-water-saved');
+  if (lblWS) lblWS.textContent = ui.waterSavedLabel;
+
+  const lblVS = document.getElementById('rec-lbl-vol-saved');
+  if (lblVS) lblVS.textContent = ui.volSavedLabel;
+
+  const lblES = document.getElementById('rec-lbl-energy-saved');
+  if (lblES) lblES.textContent = ui.energySavedLabel;
+
+  const lblDiag = document.getElementById('rec-lbl-diag-title');
+  if (lblDiag) lblDiag.textContent = ui.diagTitle;
+
+  const lblGw = document.getElementById('rec-lbl-gw-hdr');
+  if (lblGw) lblGw.textContent = ui.gwLabel;
+
+  const lblWth = document.getElementById('rec-lbl-weather-hdr');
+  if (lblWth) lblWth.textContent = ui.weatherLabel;
+
+  const lblSoil = document.getElementById('rec-lbl-soil-hdr');
+  if (lblSoil) lblSoil.textContent = ui.soilLabel;
+
+  const lblReas = document.getElementById('rec-lbl-reasons-title');
+  if (lblReas) lblReas.textContent = ui.reasonsTitle;
+
+  const lblSch = document.getElementById('rec-lbl-schemes-title');
+  if (lblSch) lblSch.textContent = ui.schemesTitle;
+
+  const lblStg = document.getElementById('rec-lbl-stages-title');
+  if (lblStg) lblStg.textContent = ui.stagesTitle;
+
+  const lblClose = document.getElementById('rec-lbl-close-btn');
+  if (lblClose) lblClose.textContent = ui.closeBtn;
+
+  // Badges & Action
+  const actionBadge = document.getElementById('rec-action-badge');
+  actionBadge.textContent = r.actionRequired === 'CHANGE_RECOMMENDED' ? ui.actionChange : ui.actionMaintain;
+  actionBadge.className = 'status-badge ' + (r.actionRequired === 'CHANGE_RECOMMENDED' ? 'adopted' : 'pending');
+
+  const gwBadge = document.getElementById('rec-gw-badge');
+  gwBadge.textContent = lang === 'hi' ? `भूजल स्तर: ${r.groundwaterStatus || 'गंभीर'}` : lang === 'hr' ? `पाणी का हाल: ${r.groundwaterStatus || 'घणा कम'}` : `GW STATUS: ${r.groundwaterStatus || 'ALERT'}`;
+  gwBadge.className = 'status-badge ' + (r.groundwaterStatus === 'CRITICAL' || r.groundwaterStatus === 'HIGH' ? 'not-adopted' : 'adopted');
+
+  // Title / Transition
+  document.getElementById('rec-current-text').textContent = ui.currentPractice;
+  document.getElementById('rec-recommended-text').textContent = ui.recommendedPractice;
+
+  // Savings
+  document.getElementById('rec-water-saved-pct').textContent = `${r.waterSavingsPercentage || 0}%`;
+  document.getElementById('rec-water-saved-vol').textContent = `${r.estimatedWaterSavedM3PerHa || 0} m³/ha`;
+  document.getElementById('rec-energy-saved-pct').textContent = `${r.energySavedPercentage || 0}%`;
+
+  // Diagnostics
+  document.getElementById('diag-gw-val').textContent = `${r.diagnostics?.groundwaterLevelMeters || 10.5} m bgl`;
+  const trendStr = r.diagnostics?.groundwaterTrend || 'DECLINING';
+  document.getElementById('diag-gw-trend').textContent = lang === 'hi' ? `रुझान: ${trendStr === 'DECLINING' ? 'गिरावट में' : trendStr}` : lang === 'hr' ? `हाल: ${trendStr === 'DECLINING' ? 'घटने लाग रह्या सै' : trendStr}` : `Trend: ${trendStr}`;
+
+  const rainRecent = r.diagnostics?.rainfallRecentMm || 0;
+  const rainFcst = r.diagnostics?.rainfallForecastMm || 0;
+  document.getElementById('diag-weather-val').textContent = lang === 'hi' ? `वर्षा: ${rainRecent} मिमी (पूर्वानुमान: ${rainFcst} मिमी)` : lang === 'hr' ? `मेंह: ${rainRecent} मिमी (आगला मेंह: ${rainFcst} मिमी)` : `Rain: ${rainRecent}mm (Fcst: ${rainFcst}mm)`;
+
+  const tempVal = r.diagnostics?.temperature || 28;
+  const et0Val = r.diagnostics?.et0 || 4.2;
+  document.getElementById('diag-weather-temp').textContent = lang === 'hi' ? `तापमान: ${tempVal}°C | वाष्पोत्सर्जन: ${et0Val} मिमी/दिन` : lang === 'hr' ? `तापमान: ${tempVal}°C | उड़ता पाणी: ${et0Val} मिमी/दिन` : `Temp: ${tempVal}°C | ET₀: ${et0Val} mm/d`;
+
+  document.getElementById('diag-soil-type').textContent = lang === 'hi' ? 'दोमट जलोढ़ मिट्टी (Loamy)' : lang === 'hr' ? 'दोमट खरी माटी' : (r.diagnostics?.soilType || 'Loamy Alluvium');
+  document.getElementById('diag-soil-texture').textContent = lang === 'hi' ? 'बनावट: मध्यम अवशोषण' : lang === 'hr' ? 'माटी: खरी सोखण क्षमता' : `Texture: ${r.diagnostics?.soilTexture || 'Medium'}`;
+
+  // Reasons List
+  const reasonsList = document.getElementById('rec-reasons-list');
+  reasonsList.innerHTML = '';
+
+  const farmMetaLi = document.createElement('li');
+  farmMetaLi.style.fontWeight = 'bold';
+  farmMetaLi.style.color = '#0284c7';
+  if (lang === 'hi') {
+    farmMetaLi.textContent = `📍 खेत विवरण: आईडी ${r.farmId || extraParams.farmId || 'FM-2026-084'} • मौसम: ${r.seasonName || extraParams.seasonName || 'Kharif'} • भूमि क्षेत्रफल: ${r.landArea || extraParams.landArea || '2.5'} ${r.landUnit || extraParams.landUnit || 'Acres'}`;
+  } else if (lang === 'hr') {
+    farmMetaLi.textContent = `📍 खेत की जानकारी: आईडी ${r.farmId || extraParams.farmId || 'FM-2026-084'} • टेम: ${r.seasonName || extraParams.seasonName || 'Kharif'} • खेत का रकबा: ${r.landArea || extraParams.landArea || '2.5'} ${r.landUnit || extraParams.landUnit || 'Acres'}`;
+  } else {
+    farmMetaLi.textContent = `📍 Farm Metadata: ID ${r.farmId || extraParams.farmId || 'FM-2026-084'} • Season: ${r.seasonName || extraParams.seasonName || 'Kharif'} • Land Area: ${r.landArea || extraParams.landArea || '2.5'} ${r.landUnit || extraParams.landUnit || 'Acres'}`;
+  }
+  reasonsList.appendChild(farmMetaLi);
+
+  if (multi.explanation) {
+    const expLi = document.createElement('li');
+    expLi.style.fontWeight = '600';
+    expLi.style.color = '#059669';
+    expLi.textContent = multi.explanation;
+    reasonsList.appendChild(expLi);
+  }
+
+  if (Array.isArray(r.reasons)) {
+    r.reasons.forEach(reason => {
+      const li = document.createElement('li');
+      li.textContent = reason;
+      reasonsList.appendChild(li);
+    });
+  }
+
+  // Multilingual Scheme Translations
+  const SCHEME_DICT = {
+    hi: {
+      'PMKSY - Per Drop More Crop': { name: 'पीएमकेएसवाई - प्रति बूंद अधिक फसल', desc: 'सूक्ष्म सिंचाई (टपक एवं फव्वारा) द्वारा जल दक्षता संवर्धन एवं 85% तक सरकारी सहायता।' },
+      'Haryana Micro Irrigation Programme / MICADA': { name: 'हरियाणा मीकाडा (MICADA) योजना', desc: 'टपक, फव्वारा सिंचाई, डिग्गी टैंक एवं सोलर पंप पर 85% तक राज्य सब्सिडी।' },
+      'Mission for Integrated Development of Horticulture': { name: 'एकीकृत बागवानी विकास मिशन (MIDH)', desc: 'सब्जी, फल एवं संरक्षित खेती हेतु टपक सिंचाई तथा प्लास्टिक मल्चिंग सहायता।' },
+      'PM-KUSUM Component B (Standalone Solar Pumps)': { name: 'पीएम-कुसुम सोलर पंप (घटक बी)', desc: 'डीजल पंप हटाकर 75% सब्सिडी पर ऑफ-ग्रिड स्टैंडअलोन सोलर कृषि पंप।' },
+      'PM-KUSUM Component C (Grid-Connected Solarisation)': { name: 'पीएम-कुसुम ग्रिड सोलर पंप (घटक सी)', desc: 'कृषि पंपों का सौर ऊर्जाकरण एवं अतिरिक्त सौर बिजली ग्रिड को बेचकर आय।' },
+      'PMKSY - Har Khet Ko Pani': { name: 'पीएमकेएसवाई - हर खेत को पानी (UGPL)', desc: 'नहरी व कूप क्षेत्र में जल हानि रोकने हेतु भूमिगत पाइपलाइन अवसंरचना।' }
+    },
+    hr: {
+      'PMKSY - Per Drop More Crop': { name: 'पीएमकेएसवाई - प्रति बूंद घणा पाणी-फसल', desc: 'टपक अर फव्वारा सिंचाई पै सरकारी अनुदान सहायता अर पाणी की 55% बचत।' },
+      'Haryana Micro Irrigation Programme / MICADA': { name: 'हरियाणा मीकाडा (MICADA) टपक योजना', desc: 'टपक अर फव्वारा सेट, डिग्गी टैंक अर सोलर पंप पै 85% की भारी छूट।' },
+      'Mission for Integrated Development of Horticulture': { name: 'बागवानी अर सब्जी विकास मिशन (MIDH)', desc: 'सब्जियां अर फलां खात्तर टपक ड्रिप सेट अर पराली मल्चिंग पै सब्सिडी।' },
+      'PM-KUSUM Component B (Standalone Solar Pumps)': { name: 'पीएम-कुसुम सोलर पंप (कंपोनेंट बी)', desc: 'डीजल इंजन की जगह सोलर प्लेट अर सोलर मोटर लाण खात्तर 75% मदद।' },
+      'PM-KUSUM Component C (Grid-Connected Solarisation)': { name: 'पीएम-कुसुम ग्रिड सोलर (कंपोनेंट सी)', desc: 'ट्यूबल पै सोलर प्लेट लाओ अर बची हुई बिजली सरकार न बेचके कमाई करो।' },
+      'PMKSY - Har Khet Ko Pani': { name: 'हर खेत को पानी - भूमिगत पाइपलाइन', desc: 'खाले का पाणी व्यर्थ बहण ते बचाण खात्तर जमीन के नीचे पाइप दबाण की मदद।' }
+    }
+  };
+
+  // Render Government Schemes List
+  const schemesContainer = document.getElementById('rec-schemes-list');
+  if (schemesContainer) {
+    schemesContainer.innerHTML = '';
+    const rawSchemes = r.applicableSchemes && r.applicableSchemes.length > 0 ? r.applicableSchemes : [
+      { name: 'PMKSY - Per Drop More Crop', governmentLevel: 'CENTRAL', description: 'Promotes micro-irrigation efficiency (drip, sprinkler systems) with subsidy support.', externalLink: 'https://pmksy.mowr.gov.in/' },
+      { name: 'Haryana Micro Irrigation Programme / MICADA', governmentLevel: 'STATE', description: 'Provides up to 85% subsidy for micro-irrigation systems and solar pump integration.', externalLink: 'https://micada.haryana.gov.in/' },
+      { name: 'Mission for Integrated Development of Horticulture', governmentLevel: 'CENTRAL_STATE_SHARED', description: 'Supports drip irrigation, protected cultivation, and vegetable/fruit crop interventions.', externalLink: 'https://hortharyana.gov.in/' },
+      { name: 'PM-KUSUM Component B (Standalone Solar Pumps)', governmentLevel: 'CENTRAL_STATE_SHARED', description: 'Standalone solar pumps for eligible agricultural applications.', externalLink: 'https://hareda.gov.in/' },
+      { name: 'PM-KUSUM Component C (Grid-Connected Solarisation)', governmentLevel: 'CENTRAL_STATE_SHARED', description: 'Grid connected pump solarisation with DISCOM surplus power tariff.', externalLink: 'https://hareda.gov.in/' },
+      { name: 'PMKSY - Har Khet Ko Pani', governmentLevel: 'CENTRAL_STATE_SHARED', description: 'Underground pipeline infrastructure and water distribution.', externalLink: 'https://hid.gov.in/' }
+    ];
+
+    rawSchemes.forEach(scheme => {
+      const div = document.createElement('div');
+      div.style.background = '#f0f9ff';
+      div.style.border = '1px solid #bae6fd';
+      div.style.borderRadius = '10px';
+      div.style.padding = '12px';
+      div.style.fontSize = '12px';
+      div.style.display = 'flex';
+      div.style.flexDirection = 'column';
+      div.style.justifyContent = 'space-between';
+
+      let nameStr = scheme.name || scheme.scheme_name || 'Government Subsidy Scheme';
+      let descStr = scheme.description || scheme.benefitDescription || scheme.eligibility || '';
+
+      if (lang === 'hi' || lang === 'hr') {
+        const trans = SCHEME_DICT[lang]?.[scheme.name] || SCHEME_DICT[lang]?.[scheme.scheme_name];
+        if (trans) {
+          nameStr = trans.name;
+          descStr = trans.desc;
+        }
+      }
+
+      const levelStr = scheme.governmentLevel || scheme.government_level || 'GOVT SCHEME';
+      const linkUrl = scheme.externalLink || scheme.external_link || 'https://haryana.gov.in/';
+
+      div.innerHTML = `
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+            <strong style="color: #0c4a6e; font-size: 13px;">${nameStr}</strong>
+            <span class="status-badge" style="background: #0284c7; color: #ffffff; font-size: 10px; padding: 2px 8px; shrink: 0;">${levelStr}</span>
+          </div>
+          <p style="color: #334155; margin: 0 0 8px 0; font-size: 11px; line-height: 1.4;">${descStr}</p>
+        </div>
+        <div style="border-top: 1px solid #bae6fd; padding-top: 6px; margin-top: 6px; display: flex; justify-content: space-between; align-items: center;">
+          <small style="color: #64748b; font-size: 10px;">${lang === 'hi' ? 'सरकारी सब्सिडी पोर्टल' : lang === 'hr' ? 'सरकारी पोर्टल' : 'Official Subsidy Portal'}</small>
+          <a href="${linkUrl}" target="_blank" style="color: #0284c7; font-weight: bold; font-size: 11px; text-decoration: underline;">${lang === 'hi' ? 'आवेदन करें ➔' : lang === 'hr' ? 'फॉर्म भरो ➔' : 'Apply / Visit Portal ➔'}</a>
+        </div>
+      `;
+      schemesContainer.appendChild(div);
+    });
+  }
+
+  // Multilingual Stage Translations
+  const STAGE_DICT = {
+    hi: [
+      { stage: "चरण 1 (0-25 दिन)", name: "पौधशाला एवं प्रारंभिक विकास", guidance: "2-3 सेमी उथली नमी बनाए रखें।" },
+      { stage: "चरण 2 (25-50 दिन) • अति संवेदनशील", name: "बालियाँ / सिट्टा निकलने का चरण", guidance: "अति संवेदनशील चरण। टपक सिंचाई या AWD तकनीक से नमी बनाए रखें।" },
+      { stage: "चरण 3 (50-80 दिन)", name: "फूल आने एवं दाना भरने का चरण", guidance: "दाने में दूधिया रस भरने के लिए निरंतर नमी आवश्यक है।" },
+      { stage: "चरण 4 (80-110 दिन)", name: "फसल पकने एवं कटाई की तैयारी", guidance: "कटाई से 10 दिन पूर्व सिंचाई पूर्णतः बंद करें।" }
+    ],
+    hr: [
+      { stage: "पहला टेम (0-25 दिन)", name: "पौध अर जड़ां का विकास", guidance: "2-3 सेमी हल्का पाणी रखो, जड़ जमने दो।" },
+      { stage: "दूसरा टेम (25-50 दिन) • घणा जरूरी", name: "सिट्टा (बालियाँ) बणन का टेम", guidance: "सबते जरूरी टेम। ड्रिप या AWD ते नमी बनाये रखो।" },
+      { stage: "तीसरा टेम (50-80 दिन)", name: "दूध भरने अर दाना बणन का टेम", guidance: "दाने में रस भरने खात्तर पाणी जरूरी सै।" },
+      { stage: "चौथा टेम (80-110 दिन)", name: "फसल पकण अर बाढ़ण का टेम", guidance: "कटाई ते 10 दिन पहले पाणी जमा बंद कर दो।" }
+    ]
+  };
+
+  // Render Detailed Growth Stages Action Plan
+  const growthStagesContainer = document.getElementById('rec-growth-stages-grid');
+  if (growthStagesContainer) {
+    growthStagesContainer.innerHTML = '';
+    let stagesToRender = r.criticalStages && r.criticalStages.length > 0 ? r.criticalStages : [
+      { stage: "STAGE 1 (Days 0-25)", name: "Nursery & Early Tillering", guidance: "Maintain shallow 2-3 cm moisture depth." },
+      { stage: "STAGE 2 (Days 25-50) • CRITICAL", name: "Panicle Initiation / Tasseling", guidance: "Critical water demand. Practice AWD / precision drip cycles." },
+      { stage: "STAGE 3 (Days 50-80)", name: "Flowering & Grain Filling", guidance: "Ensure constant soil moisture; avoid root zone drying." },
+      { stage: "STAGE 4 (Days 80-110)", name: "Ripening & Maturity", guidance: "Stop watering 10 days prior to harvest." }
+    ];
+
+    if ((lang === 'hi' || lang === 'hr') && STAGE_DICT[lang]) {
+      stagesToRender = STAGE_DICT[lang];
+    }
+
+    stagesToRender.forEach(stg => {
+      const card = document.createElement('div');
+      const isCrit = stg.name?.toLowerCase().includes('critical') || stg.stage?.includes('CRITICAL') || stg.stage?.includes('संवेदनशील') || stg.stage?.includes('जरूरी');
+      card.style.background = isCrit ? '#fef2f2' : '#f0fdf4';
+      card.style.border = isCrit ? '1px solid #fca5a5' : '1px solid #bbf7d0';
+      card.style.borderRadius = '10px';
+      card.style.padding = '12px';
+      card.style.fontSize = '12px';
+
+      card.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <strong style="color: ${isCrit ? '#b91c1c' : '#15803d'}; font-size: 10px; text-transform: uppercase;">${stg.stage || 'CROP STAGE'}</strong>
+        </div>
+        <div style="font-weight: bold; color: #0c4a6e; margin-bottom: 4px; font-size: 12px;">${stg.name || 'Stage Action'}</div>
+        <p style="color: #334155; margin: 0; font-size: 11px; line-height: 1.4;">${stg.guidance || ''}</p>
+      `;
+      growthStagesContainer.appendChild(card);
+    });
+  }
+} else {
     alert(`Failed to fetch recommendation: ${res.data?.message || 'Error occurred'}`);
     closeRecModal();
   }
